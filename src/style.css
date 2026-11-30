@@ -1729,3 +1729,122 @@ body {
     text-align: center;
   }
 }
+
+[hidden] {
+  display: none !important;
+}
+
+.workspace-status {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: #173d38;
+  background: #edf5f2;
+  text-align: center;
+}
+
+.workspace-status h1,
+.workspace-status p {
+  margin: 0;
+}
+
+.workspace-status h1 {
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(24px, 5vw, 36px);
+}
+
+.workspace-retry {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 16px;
+  color: #fff;
+  background: #075e54;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.teacher-workspace {
+  min-height: 100vh;
+  padding-bottom: 48px;
+  background: #edf5f2;
+}
+
+.teacher-topbar {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px max(24px, calc((100% - 1120px) / 2));
+  color: #fff;
+  background: #153d39;
+}
+
+.teacher-brand {
+  color: inherit;
+  font-family: "Manrope", sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.teacher-logout {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 7px;
+  padding: 7px 12px;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.teacher-card {
+  width: min(840px, calc(100% - 32px));
+  margin: 36px auto 0;
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid #d5e4df;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.teacher-eyebrow {
+  margin: 0 0 12px;
+  color: #075e54;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.teacher-card h1 {
+  margin: 0;
+  color: #173d38;
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(28px, 5vw, 42px);
+}
+
+.teacher-intro {
+  margin: 12px 0 24px;
+  color: #536e69;
+  font-size: 16px;
+}
+
+.teacher-notice {
+  margin: 0;
+  border-left: 4px solid #b7791f;
+  border-radius: 4px;
+  padding: 14px 16px;
+  color: #5b461e;
+  background: #fff8e8;
+  line-height: 1.6;
+}
+
+@media (max-width: 540px) {
+  .teacher-topbar {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
