@@ -39,14 +39,25 @@ paths:
       operationId: loginUser
       tags: [Accounts]
       summary: Sign in
-      description: Return a one-hour bearer token. Wrong credentials use a generic 401. Require HTTPS outside localhost.
+      description: Return a one-hour bearer token. Invalid credentials use the same generic 401 for known and unknown identifiers. Apply the local identifier/IP throttles with 429 and Retry-After. Require HTTPS outside localhost.
       responses:
         '200':
           description: Sign in
           content:
             application/json: {schema: {$ref: '#/components/schemas/Token'}}
         '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
+        '401':
+          description: Invalid credentials; the response does not reveal whether the identifier exists.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/LoginError'}, example: {error: Invalid credentials}}
+        '429':
+          description: Login attempts are temporarily rate-limited.
+          headers:
+            Retry-After:
+              description: Seconds until the temporary throttle expires.
+              schema: {type: integer, minimum: 1}
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/LoginError'}, example: {error: Too many attempts}}
       security: []
       requestBody:
         required: true
@@ -491,6 +502,11 @@ components:
       required: [code, message]
       properties: {code: {type: string}, message: {type: string}}
       example: {code: invalid_input, message: endTime must be after startTime.}
+    LoginError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties: {error: {type: string, enum: [Invalid credentials, Too many attempts]}}
     Users:
       type: object
       additionalProperties: false

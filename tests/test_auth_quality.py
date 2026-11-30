@@ -31,6 +31,17 @@ PASSWORD = "Example-only-123"  # synthetic value, not a credential
 PUBLIC_USER_KEYS = ["email", "id", "name", "role"]
 
 
+class FakeClock:
+    def __init__(self):
+        self.current = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    def __call__(self):
+        return self.current
+
+    def advance(self, **kwargs):
+        self.current += timedelta(**kwargs)
+
+
 class QuietHandler(server.TutorBridgeHandler):
     def log_message(self, *args):
         pass
@@ -48,6 +59,9 @@ class QuietServer(ThreadingHTTPServer):
 class AuthQualityTests(unittest.TestCase):
     counter = 0
     counter_lock = threading.Lock()
+
+    def setUp(self):
+        server.LOGIN_ATTEMPT_LIMITER = server.LoginAttemptLimiter()
 
     @classmethod
     def setUpClass(cls):
@@ -74,6 +88,12 @@ class AuthQualityTests(unittest.TestCase):
             return f"{prefix}{AuthQualityTests.counter}@example.test"
 
     def request(self, method, path, payload=None, headers=None, raw=None):
+        status, parsed, _ = self.request_with_headers(
+            method, path, payload=payload, headers=headers, raw=raw
+        )
+        return status, parsed
+
+    def request_with_headers(self, method, path, payload=None, headers=None, raw=None):
         send_headers = dict(headers or {})
         body = raw
         if payload is not None:
@@ -90,7 +110,8 @@ class AuthQualityTests(unittest.TestCase):
                 parsed = json.loads(data)
             except ValueError:
                 parsed = None
-            return response.status, parsed
+            response_headers = {name.lower(): value for name, value in response.getheaders()}
+            return response.status, parsed, response_headers
         finally:
             connection.close()
 
@@ -212,6 +233,99 @@ class AuthQualityTests(unittest.TestCase):
         unknown_status, unknown_body = self.login("nobody-here@example.test")
         self.assertEqual((wrong_status, unknown_status), (401, 401))
         self.assertEqual(wrong_body, unknown_body)
+
+    def test_login_failures_are_generic_for_known_and_unknown_identifiers(self):
+        clock = FakeClock()
+        server.LOGIN_ATTEMPT_LIMITER = server.LoginAttemptLimiter(clock=clock)
+        email = self.email()
+        self.assertEqual(self.register(email=email)[0], 201)
+
+        outcomes = []
+        for identifier in (email.upper(), "missing@example.test"):
+            for attempt in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT):
+                status, body, _ = self.request_with_headers(
+                    "POST",
+                    "/api/v1/auth/login",
+                    {"email": identifier, "password": "wrong-password-123"},
+                )
+                self.assertEqual(status, 401)
+                self.assertEqual(body, {"error": "Invalid credentials"})
+
+            status, body, headers = self.request_with_headers(
+                "POST",
+                "/api/v1/auth/login",
+                {"email": identifier, "password": "wrong-password-123"},
+            )
+            outcomes.append((status, body, headers.get("retry-after")))
+
+        self.assertEqual(
+            outcomes,
+            [
+                (429, {"error": "Too many attempts"}, "900"),
+                (429, {"error": "Too many attempts"}, "900"),
+            ],
+        )
+
+        status, body = self.login(email.upper())
+        self.assertEqual(status, 200)
+        self.assertIn("accessToken", body)
+
+        status, body = self.login(email, password="wrong-password-123")
+        self.assertEqual(status, 401)
+        self.assertEqual(body, {"error": "Invalid credentials"})
+
+        clock.advance(minutes=15)
+        status, body = self.login("missing@example.test", password="wrong-password-123")
+        self.assertEqual(status, 401)
+        self.assertEqual(body, {"error": "Invalid credentials"})
+
+    def test_identifier_throttle_expires_at_fixed_cooldown_boundary(self):
+        clock = FakeClock()
+        limiter = server.LoginAttemptLimiter(clock=clock)
+        for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT):
+            self.assertIsNone(limiter.record_failure("person@example.test", "192.0.2.1"))
+
+        self.assertEqual(limiter.record_failure("person@example.test", "192.0.2.1"), 900)
+        clock.advance(seconds=899)
+        self.assertEqual(limiter.record_failure("person@example.test", "192.0.2.1"), 1)
+        clock.advance(seconds=1)
+        self.assertIsNone(limiter.record_failure("person@example.test", "192.0.2.1"))
+
+    def test_ip_throttle_is_not_cleared_by_success_and_expires(self):
+        clock = FakeClock()
+        limiter = server.LoginAttemptLimiter(clock=clock)
+        ip_address = "192.0.2.2"
+        for attempt in range(server.LOGIN_IP_FAILURE_LIMIT):
+            self.assertIsNone(
+                limiter.record_failure(f"person{attempt}@example.test", ip_address)
+            )
+
+        self.assertEqual(limiter.record_failure("next@example.test", ip_address), 900)
+        limiter.record_success("next@example.test")
+        self.assertEqual(limiter.ip_retry_after(ip_address), 900)
+        clock.advance(seconds=899)
+        self.assertEqual(limiter.ip_retry_after(ip_address), 1)
+        clock.advance(seconds=1)
+        self.assertIsNone(limiter.ip_retry_after(ip_address))
+
+    def test_ip_throttle_returns_429_even_for_valid_credentials(self):
+        clock = FakeClock()
+        server.LOGIN_ATTEMPT_LIMITER = server.LoginAttemptLimiter(clock=clock)
+        email = self.email()
+        self.assertEqual(self.register(email=email)[0], 201)
+        for attempt in range(server.LOGIN_IP_FAILURE_LIMIT):
+            server.LOGIN_ATTEMPT_LIMITER.record_failure(
+                f"person{attempt}@example.test", "127.0.0.1"
+            )
+
+        status, body, headers = self.request_with_headers(
+            "POST",
+            "/api/v1/auth/login",
+            {"email": email, "password": PASSWORD},
+        )
+        self.assertEqual(status, 429)
+        self.assertEqual(body, {"error": "Too many attempts"})
+        self.assertEqual(headers["retry-after"], "900")
 
     def test_l05_l08_login_input_validation(self):
         email = self.email()
