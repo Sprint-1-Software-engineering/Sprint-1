@@ -28,3 +28,13 @@ because the tested checkout is the candidate merge commit.
 The initial password-helper tests are a small baseline. The 50% target requires additional
 unit tests from feature owners and QA. Integration test counts do not satisfy this gate.
 To check the full suite separately, use `python -m unittest discover -s tests -v`.
+
+## Baseline evidence
+
+The 1 December 2026 [PR run](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46656604341)
+used Python 3.12.16 and checkout `efdd3bc742ff71ca43f8d3bb49bd167c47158493`.
+The two unit cases passed. Unit coverage from `src/server.py` was 43 of 182 statements
+(23.63%). The 50% gate failed. The run saved
+[coverage.xml, HTML and the environment/summary files](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46656604341/artifacts/15492532666).
+The separate [existing test workflow](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46656604235)
+succeeded.
