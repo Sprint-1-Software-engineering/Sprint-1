@@ -75,6 +75,8 @@ Evidence: [Issue #45](https://github.com/Sprint-1-Software-engineering/Sprint-1/
 
 Configured a unit-only production coverage job with an enforced 50% minimum and XML, HTML and text reports. Added the initial password-helper unit cases. The [initial CI run](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46656604341) for [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/51567ab7feabc65e22aed65c5487ff695646cedb) measured 23.63% of production Python statements, failed the gate and uploaded the reports. Application integration remains a separate check. See [reproduction instructions](docs/sprint-3/Unit-Coverage.md), [Issue #96](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/96) and [PR #97](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/97).
 
+After PR #98 merged, synced the coverage branch with develop and added seven isolated account-handler unit tests. Local Python 3.12 verification measured 65.20% (178 of 273 production statements) from 11 unit tests. See [PR #97 checks](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/97/checks) for the candidate's independent CI evidence.
+
 ### Sprint 2 - DevOps and delivery preparation
 
 Authored the English local-development runbook, deployment/recovery handoff, submission gates and prepared release description; added Sprint 2 structural/hygiene CI, isolated auth environment smoke and exact-commit local packaging tooling. Preserved the existing Sprint 1 checks context and branch protections. Removed an empty tracked .env and documented that the prototype reads no environment settings.

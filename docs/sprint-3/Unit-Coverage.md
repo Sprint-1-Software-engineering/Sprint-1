@@ -38,3 +38,15 @@ The two unit cases passed. Unit coverage from `src/server.py` was 43 of 182 stat
 [coverage.xml, HTML and the environment/summary files](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46656604341/artifacts/15492532666).
 The separate [existing test workflow](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46656604235)
 succeeded.
+
+## Follow-up after availability integration
+
+After syncing with develop at `e39dd94` (PR #98), the unit suite includes
+seven new account-handler tests. These use in-memory request and response
+streams and mock the database connection. They cover input rejection,
+registration normalization and conflicts, login results and profile
+responses without a database or server.
+
+The local Python 3.12 unit run passed 11 tests and covered 178 of 273
+production statements (65.20%). The 50% gate passed. The PR checks link
+the separate GitHub Actions result and artifacts for the candidate under review.
