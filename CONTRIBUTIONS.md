@@ -81,6 +81,10 @@ Historical 19 November local checks: 15 PR #58 reference environment/auth checks
 
 Updated the CI step label to reflect auth API, QA and delivery tooling discovery. Verified the [develop CI log](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/45244237148/job/137936712817): 42 cases ran, with 41 passes and one expected failure tied to [#71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71). Updated the [submission checklist](docs/sprint-2/Submission-Checklist.md) and [verification report](docs/sprint-2/Verification-Report.md) with merged artifact evidence, pending reviews and delivery decisions. Tracking: [#63](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/63).
 
+### Sprint 3 - Teacher availability
+
+Implemented teacher availability publishing and removal with UTC normalization, transactional overlap checks and a deletion guard for pending/approved bookings. Added two pure unit cases and five HTTP/SQLite integration cases. The [availability source and schema handoff](docs/sprint-3/Availability-Integration.md) describes the booking dependency and the temporary booking fixture. The full 49-test suite and 15-check auth smoke passed in [CI](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46657031516) for [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/b4969fe93b993dae52f22a94f1e5be9a89d434c9). Tasks [#34](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/34) and [#36](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/36), [PR #98](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/98). Cancellation [#40](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/40) depends on the shared booking status handler and schema.
+
 ## Kemal Efe Bilgisiçok
 Student ID: 230201066 · GitHub: [@kbilgisicok](https://github.com/kbilgisicok)
 Role: Implementation. Responsibilities: Frontend & testing; integration and assignment screens.
