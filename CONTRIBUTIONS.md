@@ -52,6 +52,20 @@ Refreshed integrated run instructions and release evidence under [Issue #83](htt
 
 Under [Issue #89](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/89), reproduced a local connection reset in the eight-client registration race and increased only the temporary QA server's accept backlog from five to 32. The application and all outcome assertions are unchanged. Three isolated race repeats, the 23-test QA suite and all 42 tests passed after correction. Updated final access verification: Figma source/launcher opened unsigned-in; evaluator Read invitations sent with Toprak's explicit authorization, acceptance pending. The new correction requires independent review before release.
 
+### Sprint 3 - Invitations and initial delivery plan
+
+Implemented teacher-created, email-bound invitations, atomic single-use acceptance and role-scoped
+connection lists. Shared registration/invitation email validation and added SQLite schema tables.
+Prepared the December 14 delivery plan from the Teams announcement and semester specification.
+Added 11 HTTP/SQLite integration tests and two validation unit tests; the full local suite passed
+55 tests on macOS / Python 3.14.5. UI integration and measured unit coverage remain pending.
+
+Evidence: [task #31](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/31),
+[task #32](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/32),
+[implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/242c47a),
+[PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95).
+Status: open for peer review; not yet merged into develop. This work is credited to Toprak.
+
 ## Berat Erdem Yalçın
 Student ID: 220201052 · GitHub: [@SunsetEva](https://github.com/SunsetEva)
 Role: Quality. Responsibilities: Backend & testing; QA and acceptance criteria.
