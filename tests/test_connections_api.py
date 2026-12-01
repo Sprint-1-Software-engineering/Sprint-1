@@ -46,7 +46,7 @@ class ConnectionApiTests(unittest.TestCase):
 
     def setUp(self):
         with closing(server.connect_database()) as database, database:
-            for table in ("relationships", "invitations", "auth_tokens", "users"):
+            for table in ("relationships", "invitations", "availability", "auth_tokens", "users"):
                 database.execute(f"DELETE FROM {table}")
         self.teacher = self.account("teacher", "Tutor", "teacher@example.test")
         self.student = self.account("student", "Student", "student@example.test")
@@ -191,6 +191,22 @@ class ConnectionApiTests(unittest.TestCase):
         invitation = self.invite(student["email"], teacher)
         self.assertEqual(self.accept(invitation, student)[0], 201)
         self.assertEqual(self.request("GET", "/students/me/teachers", account=student)[1]["items"][0]["id"], teacher["id"])
+        start = server.utc_now() + timedelta(days=2)
+        status, slot = self.request("POST", "/availability", {
+            "startTime": start.isoformat(), "endTime": (start + timedelta(hours=1)).isoformat(),
+        }, teacher)
+        self.assertEqual(status, 201)
+        self.assertEqual(slot["teacherId"], teacher["id"])
+        self.assertEqual(self.request("POST", "/availability", {
+            "startTime": start.isoformat(), "endTime": (start + timedelta(hours=1)).isoformat(),
+        }, student)[0], 403)
+        # The helper expects JSON; DELETE has an intentionally empty response.
+        with closing(HTTPConnection("127.0.0.1", self.port, timeout=5)) as connection:
+            connection.request("DELETE", "/api/v1/availability/" + slot["id"],
+                               headers={"Authorization": "Bearer " + teacher["token"]})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.read(), b"")
 
     def test_connections_are_capped_sorted_and_persist_across_initialization(self):
         with closing(server.connect_database()) as database, database:

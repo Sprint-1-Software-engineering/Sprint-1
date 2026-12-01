@@ -78,6 +78,16 @@ Local verification on 1 December 2026: all 55 tests in `python -m unittest disco
 passed on macOS / Python 3.14.5. Sprint 1 contract checks, Sprint 2 document checks and
 `git diff --check` also passed. GitHub CI results must be checked separately on the PR head.
 
+Integration follow-up on 1 December: PR #98 was independently reviewed, passed all 49 tests
+and was merged into develop. The PR #95 branch then incorporated that reviewed availability
+code without rewriting history. Shared session lookup and both route/schema sets were
+preserved. The combined suite passed 62 tests, including registration/login, invitation
+acceptance and availability creation/deletion through the same authenticated accounts.
+PR #95 still needs independent review of its latest head before merging.
+
+PR #97 adds the unit-only CI gate and remains open. Its measured baseline is 23.63%, below
+the required 50%; neither this integration result nor 62 passing tests satisfies that target.
+
 ## Definition of ready for submission
 
 - A clean copy can start using documented steps without real personal data or secrets.
