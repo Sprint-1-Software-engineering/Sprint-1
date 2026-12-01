@@ -17,3 +17,6 @@ data/
 .pytest_cache/
 .coverage
 htmlcov/
+
+.coverage
+/coverage-report/
