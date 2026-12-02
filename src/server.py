@@ -12,6 +12,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+if __name__ == "__main__" and not __package__:
+    from assignments import AssignmentEndpoints, ROUTE, SCHEMA
+else:
+    from src.assignments import AssignmentEndpoints, ROUTE, SCHEMA
+
 
 ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = ROOT.parent
@@ -92,6 +97,7 @@ def initialize_database():
                 ON availability(teacher_id, start_time) WHERE deleted_at IS NULL;
             """
         )
+        database.executescript(SCHEMA)
 
 
 def hash_password(password):
@@ -132,10 +138,18 @@ def has_active_bookings(database, slot_id):
     ).fetchone() is not None
 
 
-class TutorBridgeHandler(SimpleHTTPRequestHandler):
+class TutorBridgeHandler(AssignmentEndpoints, SimpleHTTPRequestHandler):
+    @staticmethod
+    def assignment_database():
+        return connect_database()
+
     def do_GET(self):
-        if urlparse(self.path).path == "/api/v1/users/me":
+        path = urlparse(self.path).path
+        if path == "/api/v1/users/me":
             self.get_current_user()
+            return
+        if path == ROUTE or path.startswith(ROUTE + "/"):
+            self.read_assignments(path)
             return
         super().do_GET()
 
@@ -219,6 +233,8 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.login_user()
         elif path == "/api/v1/availability":
             self.create_availability()
+        elif path == ROUTE:
+            self.create_assignment()
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint bulunamadı."})
 

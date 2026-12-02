@@ -266,6 +266,10 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '415': {$ref: '#/components/responses/UnsupportedMedia'}
+        '503':
+          description: The connection service is unavailable.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Error'}}
       requestBody:
         required: true
         content:
