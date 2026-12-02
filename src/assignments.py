@@ -9,10 +9,13 @@ from contextlib import closing
 from email import policy
 from email.message import Message
 from email.parser import BytesParser
+from urllib.parse import urlparse
 
 MAX_FILE = 10 * 1024 * 1024
 MAX_REQUEST = MAX_FILE + 64 * 1024
+MAX_PNG_SCANLINES = 32 * 1024 * 1024
 ROUTE = "/api/v1/assignments"
+WORKSPACE_ASSETS = frozenset({"/workspace.html", "/workspace.js", "/workspace.css"})
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS assignments (
@@ -51,10 +54,56 @@ def identifier(value):
     return str(uuid.UUID(value))
 
 
+def png_rows(header):
+    width = int.from_bytes(header[:4], "big")
+    height = int.from_bytes(header[4:8], "big")
+    depth, color, compression, filtering, interlace = header[8:]
+    formats = {0: (1, {1, 2, 4, 8, 16}), 2: (3, {8, 16}), 3: (1, {1, 2, 4, 8}),
+               4: (2, {8, 16}), 6: (4, {8, 16})}
+    channels, depths = formats.get(color, (0, set()))
+    if not width or not height or depth not in depths or compression or filtering or interlace not in {0, 1}:
+        return []
+    passes = ((0, 0, 1, 1),) if interlace == 0 else (
+        (0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
+        (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2),
+    )
+    rows = []
+    for x, y, dx, dy in passes:
+        columns = (width - x + dx - 1) // dx
+        lines = (height - y + dy - 1) // dy
+        if columns > 0 and lines > 0:
+            rows.append((1 + (columns * channels * depth + 7) // 8, lines))
+    return rows
+
+
+def png_scanlines(compressed, rows):
+    expected = sum(row_size * count for row_size, count in rows)
+    if not 0 < expected <= MAX_PNG_SCANLINES:
+        return False
+    decoder = zlib.decompressobj()
+    try:
+        pixels = decoder.decompress(compressed, expected + 1)
+    except zlib.error:
+        return False
+    if len(pixels) != expected or not decoder.eof or decoder.unused_data:
+        return False
+    offset = 0
+    for row_size, count in rows:
+        end = offset + row_size * count
+        if any(pixels[i] > 4 for i in range(offset, end, row_size)):
+            return False
+        offset = end
+    return True
+
+
 def png_content(data):
     offset = 8
-    first = True
-    image_data = False
+    rows = None
+    palette = False
+    indexed = False
+    image_data = bytearray()
+    idat_started = False
+    idat_closed = False
     while offset + 12 <= len(data):
         size = int.from_bytes(data[offset:offset + 4], "big")
         end = offset + 8 + size
@@ -64,15 +113,31 @@ def png_content(data):
         crc = int.from_bytes(data[end:end + 4], "big")
         if zlib.crc32(memoryview(data)[offset + 4:end]) != crc:
             return False
-        if first and (kind != b"IHDR" or size != 13
-                      or not int.from_bytes(data[offset + 8:offset + 12], "big")
-                      or not int.from_bytes(data[offset + 12:offset + 16], "big")):
+        payload = memoryview(data)[offset + 8:end]
+        if kind == b"IHDR":
+            if offset != 8 or size != 13:
+                return False
+            rows = png_rows(payload)
+            indexed = payload[9] == 3
+            if not rows:
+                return False
+        elif rows is None:
             return False
-        first = False
-        if kind == b"IDAT" and size:
-            image_data = True
-        if kind == b"IEND":
-            return size == 0 and image_data and end + 4 == len(data)
+        elif kind == b"PLTE":
+            if palette or idat_started or not 0 < size <= 768 or size % 3:
+                return False
+            palette = True
+        elif kind == b"IDAT":
+            if idat_closed or (indexed and not palette):
+                return False
+            idat_started = True
+            image_data.extend(payload)
+        elif kind == b"IEND":
+            return size == 0 and end + 4 == len(data) and png_scanlines(image_data, rows)
+        elif not kind[0] & 32:
+            return False
+        elif idat_started:
+            idat_closed = True
         offset = end + 4
     return False
 
@@ -163,8 +228,32 @@ def read_upload(handler):
 
 
 class AssignmentEndpoints:
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == ROUTE or path.startswith(ROUTE + "/"):
+            self.read_assignments(path)
+        else:
+            super().do_GET()
+
+    def do_POST(self):
+        if urlparse(self.path).path == ROUTE:
+            self.create_assignment()
+        else:
+            super().do_POST()
+
+    def translate_path(self, path):
+        asset = urlparse(path).path
+        if asset in WORKSPACE_ASSETS:
+            return str(self.workspace_root / asset[1:])
+        return super().translate_path(path)
+
+    def assignment_user(self):
+        # Prefer the shared production guard once the invitation API is integrated.
+        guard = getattr(self, "authenticated_user", None)
+        return guard() if guard is not None else self.session_user()
+
     def create_assignment(self):
-        teacher = self.session_user()
+        teacher = self.assignment_user()
         if teacher is None:
             return
         if teacher["role"] != "teacher":
@@ -195,7 +284,7 @@ class AssignmentEndpoints:
         self.send_json(201, dict(row))
 
     def read_assignments(self, path):
-        user = self.session_user()
+        user = self.assignment_user()
         if user is None:
             return
         owner = "teacher_id" if user["role"] == "teacher" else "student_id"

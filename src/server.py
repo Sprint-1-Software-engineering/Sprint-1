@@ -13,9 +13,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 if __name__ == "__main__" and not __package__:
-    from assignments import AssignmentEndpoints, ROUTE, SCHEMA
+    from assignments import AssignmentEndpoints, SCHEMA
 else:
-    from src.assignments import AssignmentEndpoints, ROUTE, SCHEMA
+    from src.assignments import AssignmentEndpoints, SCHEMA
 
 
 ROOT = Path(__file__).resolve().parent
@@ -138,18 +138,10 @@ def has_active_bookings(database, slot_id):
     ).fetchone() is not None
 
 
-class TutorBridgeHandler(AssignmentEndpoints, SimpleHTTPRequestHandler):
-    @staticmethod
-    def assignment_database():
-        return connect_database()
-
+class TutorBridgeHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        path = urlparse(self.path).path
-        if path == "/api/v1/users/me":
+        if urlparse(self.path).path == "/api/v1/users/me":
             self.get_current_user()
-            return
-        if path == ROUTE or path.startswith(ROUTE + "/"):
-            self.read_assignments(path)
             return
         super().do_GET()
 
@@ -233,8 +225,6 @@ class TutorBridgeHandler(AssignmentEndpoints, SimpleHTTPRequestHandler):
             self.login_user()
         elif path == "/api/v1/availability":
             self.create_availability()
-        elif path == ROUTE:
-            self.create_assignment()
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint bulunamadı."})
 
@@ -437,6 +427,17 @@ class TutorBridgeHandler(AssignmentEndpoints, SimpleHTTPRequestHandler):
                 "expiresIn": 3600,
             },
         )
+
+
+class AssignmentTutorBridgeHandler(AssignmentEndpoints, TutorBridgeHandler):
+    workspace_root = ROOT
+
+    @staticmethod
+    def assignment_database():
+        return connect_database()
+
+
+TutorBridgeHandler = AssignmentTutorBridgeHandler
 
 
 if __name__ == "__main__":

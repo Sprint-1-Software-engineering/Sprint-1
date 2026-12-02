@@ -16,12 +16,13 @@ from src import server
 from src.assignments import MAX_FILE, ROUTE
 
 
-def sample_png():
+def sample_png(compressed=None):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(b"\0\xff\x00\x00")) + chunk(b"IEND", b""))
+            + chunk(b"IDAT", zlib.compress(b"\0\xff\x00\x00") if compressed is None else compressed)
+            + chunk(b"IEND", b""))
 
 
 class AssignmentApiTests(unittest.TestCase):
@@ -53,7 +54,8 @@ class AssignmentApiTests(unittest.TestCase):
     def connect_student(self):
         # The unmerged invitation dependency owns this table in production.
         with closing(server.connect_database()) as database, database:
-            database.execute("CREATE TABLE relationships (teacher_id TEXT, student_id TEXT, PRIMARY KEY (teacher_id, student_id))")
+            database.execute("CREATE TABLE IF NOT EXISTS relationships "
+                             "(teacher_id TEXT, student_id TEXT, PRIMARY KEY (teacher_id, student_id))")
             database.execute("INSERT INTO relationships VALUES (?, ?)", (self.ids["teacher"], self.ids["student"]))
 
     def request(self, method, path, actor=None, data=None, headers=None):
@@ -109,7 +111,6 @@ class AssignmentApiTests(unittest.TestCase):
         self.assertEqual(self.request("GET", path + "/file")[0], 401)
 
     def test_creation_failures(self):
-        self.assertEqual(self.upload()[0], 503)
         self.connect_student()
         self.assertEqual(self.upload(actor="student")[0], 403)
         self.assertEqual(self.upload(student=self.ids["outsider"])[0], 403)
@@ -119,6 +120,18 @@ class AssignmentApiTests(unittest.TestCase):
         self.assertEqual(self.upload(data=sample_png()[:-1])[0], 415)
         self.assertEqual(self.upload(data=b"x" * (MAX_FILE + 1))[0], 413)
         self.assertEqual(json.loads(self.request("GET", ROUTE, "teacher")[2]), {"items": []})
+
+    def test_missing_relationship_service(self):
+        with closing(server.connect_database()) as database, database:
+            database.execute("DROP TABLE IF EXISTS relationships")
+        self.assertEqual(self.upload()[0], 503)
+
+    def test_rejects_invalid_png_image_data(self):
+        self.connect_student()
+        for data in (b"not-zlib-data", zlib.compress(b"\x05\x00\x00\x00"),
+                     zlib.compress(b"\0" * 65536), zlib.compress(b"\0\xff\x00\x00")[:-1]):
+            with self.subTest(data=data[:16]):
+                self.assertEqual(self.upload(data=sample_png(data))[0], 415)
 
     def test_detail_validates_identifier(self):
         self.assertEqual(self.request("GET", ROUTE + "/not-uuid", "teacher")[0], 400)
