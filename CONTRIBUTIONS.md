@@ -26,6 +26,10 @@ Technical proposals for [Issue #75](https://github.com/Sprint-1-Software-enginee
 
 Validation on Python 3.14.5: `python -m unittest discover -s tests -v` passed (42 tests, no expected failures). These are local HTTP-handler tests with a temporary SQLite database; no browser or deployed-server test was run. Tracking: [Issue #71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71), [Issue #74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74).
 
+### Sprint 3 - Static asset allowlist
+
+Under [Issue #85](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/85), restricted static responses to an explicit frontend asset allowlist while returning 404 for server source, private/runtime files, and traversal paths. PR validation reports 44 passing unit tests, `python scripts/check_sprint2.py`, `git diff --check`, and HTTP regressions for allowed and denied paths. Evidence: [PR #92](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/92), [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/dc5a585bd58416d4749d0623311545a24ac091ac).
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.
@@ -80,6 +84,10 @@ Historical 19 November local checks: 15 PR #58 reference environment/auth checks
 ### Sprint 2 - CI and delivery evidence refresh, 23 November 2026
 
 Updated the CI step label to reflect auth API, QA and delivery tooling discovery. Verified the [develop CI log](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/45244237148/job/137936712817): 42 cases ran, with 41 passes and one expected failure tied to [#71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71). Updated the [submission checklist](docs/sprint-2/Submission-Checklist.md) and [verification report](docs/sprint-2/Verification-Report.md) with merged artifact evidence, pending reviews and delivery decisions. Tracking: [#63](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/63).
+
+### Sprint 3 - Teacher availability
+
+Implemented teacher availability publishing and removal with UTC normalization, transactional overlap checks and a deletion guard for pending/approved bookings. Added two pure unit cases and five HTTP/SQLite integration cases. The [availability source and schema handoff](docs/sprint-3/Availability-Integration.md) describes the booking dependency and the temporary booking fixture. The full 49-test suite and 15-check auth smoke passed in [CI](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/46657031516) for [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/b4969fe93b993dae52f22a94f1e5be9a89d434c9). Tasks [#34](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/34) and [#36](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/36), [PR #98](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/98). Cancellation [#40](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/40) depends on the shared booking status handler and schema.
 
 ## Kemal Efe Bilgisiçok
 Student ID: 230201066 · GitHub: [@kbilgisicok](https://github.com/kbilgisicok)

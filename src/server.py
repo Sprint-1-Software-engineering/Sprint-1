@@ -6,6 +6,7 @@ import re
 import secrets
 import sqlite3
 import uuid
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -26,6 +27,35 @@ PUBLIC_ASSETS = {
     "/style.css": "style.css",
     "/script.js": "script.js",
 }
+
+API_DATETIME = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:[.][0-9]{1,6})?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+
+
+def parse_availability_interval(data):
+    """Validate the request and return aware UTC endpoints."""
+    if not isinstance(data, dict) or data.keys() != {"startTime", "endTime"}:
+        raise ValueError("Supply only startTime and endTime.")
+    times = []
+    for field in ("startTime", "endTime"):
+        value = data[field]
+        if not isinstance(value, str) or not API_DATETIME.fullmatch(value):
+            raise ValueError(f"{field} must be a date-time with a timezone.")
+        try:
+            times.append(datetime.fromisoformat(value.upper().replace("Z", "+00:00")).astimezone(timezone.utc))
+        except (ValueError, OverflowError):
+            raise ValueError(f"{field} is not a valid date-time.") from None
+    start, end = times
+    if end <= start:
+        raise ValueError("endTime must be after startTime.")
+    return start, end
+
+
+def utc_storage(value):
+    # Fixed fractional precision makes SQLite TEXT comparisons chronological.
+    return value.isoformat(timespec="microseconds")
 
 
 def connect_database():
@@ -58,6 +88,17 @@ def initialize_database():
 
             CREATE INDEX IF NOT EXISTS idx_auth_tokens_user
                 ON auth_tokens(user_id);
+
+            CREATE TABLE IF NOT EXISTS availability (
+                id TEXT PRIMARY KEY,
+                teacher_id TEXT NOT NULL REFERENCES users(id),
+                start_time TEXT NOT NULL,
+                end_time TEXT NOT NULL CHECK (end_time > start_time),
+                deleted_at TEXT
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_availability_teacher_start
+                ON availability(teacher_id, start_time) WHERE deleted_at IS NULL;
             """
         )
 
@@ -87,6 +128,19 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
+def has_active_bookings(database, slot_id):
+    # The booking migration belongs to the booking API. Until it lands there
+    # cannot be application-created bookings in this database.
+    if not database.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bookings'"
+    ).fetchone():
+        return False
+    return database.execute(
+        "SELECT 1 FROM bookings WHERE availability_id = ? AND status IN ('pending', 'approved') LIMIT 1",
+        (slot_id,),
+    ).fetchone() is not None
+
+
 class TutorBridgeHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if urlparse(self.path).path == "/api/v1/users/me":
@@ -107,25 +161,28 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
 
     def do_OPTIONS(self):
+        self.send_no_content()
+
+    def send_no_content(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.end_headers()
 
-    def get_current_user(self):
+    def session_user(self):
         scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
         if scheme.lower() != "bearer" or not separator or not token:
             self.send_json(401, {"code": "unauthorized", "message": "Giriş yapmanız gerekiyor."})
-            return
+            return None
 
-        with connect_database() as database:
+        with closing(connect_database()) as database:
             user = database.execute(
                 """
                 SELECT users.id, users.name, users.email, users.role
@@ -138,12 +195,23 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
 
         if user is None:
             self.send_json(401, {"code": "unauthorized", "message": "Oturum süreniz dolmuş. Yeniden giriş yapın."})
-            return
+            return None
 
-        self.send_json(
-            200,
-            {"id": user["id"], "name": user["name"], "email": user["email"], "role": user["role"]},
-        )
+        return user
+
+    def get_current_user(self):
+        user = self.session_user()
+        if user is not None:
+            self.send_json(200, dict(user))
+
+    def availability_teacher(self):
+        user = self.session_user()
+        if user is None:
+            return None
+        if user["role"] != "teacher":
+            self.send_json(403, {"code": "forbidden", "message": "Teacher access is required."})
+            return None
+        return user["id"]
 
     def read_json(self):
         try:
@@ -164,8 +232,82 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.register_user()
         elif path == "/api/v1/auth/login":
             self.login_user()
+        elif path == "/api/v1/availability":
+            self.create_availability()
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint bulunamadı."})
+
+    def do_DELETE(self):
+        path = urlparse(self.path).path
+        prefix = "/api/v1/availability/"
+        if path.startswith(prefix):
+            self.delete_availability(path[len(prefix):])
+        else:
+            self.send_json(404, {"code": "not_found", "message": "Endpoint not found."})
+
+    def create_availability(self):
+        teacher_id = self.availability_teacher()
+        if teacher_id is None:
+            return
+        try:
+            interval = parse_availability_interval(self.read_json())
+        except ValueError as error:
+            self.send_json(400, {"code": "invalid_input", "message": str(error)})
+            return
+
+        start, end = map(utc_storage, interval)
+        slot_id = str(uuid.uuid4())
+        with closing(connect_database()) as database, database:
+            database.execute("BEGIN IMMEDIATE")
+            if interval[0] <= utc_now():
+                status, payload = 400, {"code": "invalid_input", "message": "startTime must be in the future."}
+            elif database.execute(
+                """
+                SELECT 1 FROM availability
+                WHERE teacher_id = ? AND deleted_at IS NULL AND start_time < ? AND end_time > ?
+                LIMIT 1
+                """, (teacher_id, end, start)
+            ).fetchone():
+                status, payload = 409, {"code": "conflict", "message": "This slot overlaps your availability."}
+            else:
+                database.execute(
+                    "INSERT INTO availability (id, teacher_id, start_time, end_time) VALUES (?, ?, ?, ?)",
+                    (slot_id, teacher_id, start, end),
+                )
+                status, payload = 201, {"id": slot_id, "teacherId": teacher_id, "startTime": start, "endTime": end}
+        self.send_json(status, payload)
+
+    def delete_availability(self, raw_slot_id):
+        teacher_id = self.availability_teacher()
+        if teacher_id is None:
+            return
+        try:
+            slot_id = str(uuid.UUID(raw_slot_id))
+            if slot_id != raw_slot_id.lower():
+                raise ValueError
+        except ValueError:
+            self.send_json(400, {"code": "invalid_input", "message": "Availability ID must be a UUID."})
+            return
+
+        with closing(connect_database()) as database, database:
+            database.execute("BEGIN IMMEDIATE")
+            slot = database.execute(
+                "SELECT teacher_id FROM availability WHERE id = ? AND deleted_at IS NULL", (slot_id,)
+            ).fetchone()
+            if slot is None:
+                status, payload = 404, {"code": "not_found", "message": "Availability not found."}
+            elif slot["teacher_id"] != teacher_id:
+                status, payload = 403, {"code": "forbidden", "message": "This slot belongs to another teacher."}
+            elif has_active_bookings(database, slot_id):
+                status, payload = 409, {"code": "conflict", "message": "Cancel active bookings before removing this slot."}
+            else:
+                # Keep the slot ID available to terminal booking history.
+                database.execute("UPDATE availability SET deleted_at = ? WHERE id = ?", (utc_storage(utc_now()), slot_id))
+                status, payload = 204, None
+        if status == 204:
+            self.send_no_content()
+        else:
+            self.send_json(status, payload)
 
     def register_user(self):
         data = self.read_json()
