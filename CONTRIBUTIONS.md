@@ -26,6 +26,12 @@ Technical proposals for [Issue #75](https://github.com/Sprint-1-Software-enginee
 
 Validation on Python 3.14.5: `python -m unittest discover -s tests -v` passed (42 tests, no expected failures). These are local HTTP-handler tests with a temporary SQLite database; no browser or deployed-server test was run. Tracking: [Issue #71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71), [Issue #74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74).
 
+### Sprint 3 - Login attempt limits
+
+Implemented per-normalized-identifier and per-IP login throttles for the single-process prototype, generic failed-login responses, and deterministic expiry tests. The 5/20 failure limits and 15-minute cooldown are implementation defaults only, not a team-approved production policy; Issue [#86](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/86) remains open for policy review. Corrected 401/429 bodies and OpenAPI to use the shared `{code, message}` error contract.
+
+Validation: `python -m unittest discover -s tests -p test_auth_quality.py -v` passed (27 tests); after syncing with current `develop`, `python -m unittest discover -s tests -v` passed (53 tests) on repeat, and `python scripts/check_sprint2.py` passed. The first combined run had one transient timeout in the auth profile test; that test passed in isolation and the repeated full suite passed. No coverage percentage or browser result is claimed. Evidence: [PR #93](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/93), [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/65d014a8b6338ed7a7197f45f2f9148625aae03a), [contract correction commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/37e5409).
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.
