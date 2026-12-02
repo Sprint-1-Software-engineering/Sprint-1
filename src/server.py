@@ -160,6 +160,50 @@ def booking_payload(booking):
     }
 
 
+def transition_booking_status(database, booking_id, actor, target_status):
+    database.execute("BEGIN IMMEDIATE")
+    booking = database.execute(
+        "SELECT * FROM bookings WHERE id = ?", (booking_id,)
+    ).fetchone()
+    if booking is None:
+        return 404, {"code": "not_found", "message": "Booking not found."}
+    if actor["role"] != "teacher" or booking["teacher_id"] != actor["id"]:
+        return 403, {"code": "forbidden", "message": "Only the owning teacher can change this status."}
+    if booking["status"] != "pending" or target_status not in {"approved", "rejected"}:
+        return 409, {"code": "conflict", "message": "This booking cannot transition to that status."}
+
+    if target_status == "approved":
+        slot = database.execute(
+            """
+            SELECT teacher_id, start_time, end_time
+            FROM availability
+            WHERE id = ? AND teacher_id = ? AND deleted_at IS NULL
+            """,
+            (booking["availability_id"], booking["teacher_id"]),
+        ).fetchone()
+        if (
+            slot is None
+            or slot["start_time"] != booking["start_time"]
+            or slot["end_time"] != booking["end_time"]
+        ):
+            return 409, {"code": "conflict", "message": "The requested slot is no longer available."}
+        overlap = database.execute(
+            """
+            SELECT 1 FROM bookings
+            WHERE teacher_id = ? AND status = 'approved' AND id != ?
+              AND start_time < ? AND end_time > ?
+            LIMIT 1
+            """,
+            (booking["teacher_id"], booking_id, booking["end_time"], booking["start_time"]),
+        ).fetchone()
+        if overlap is not None:
+            return 409, {"code": "conflict", "message": "This approval overlaps another lesson."}
+
+    database.execute("UPDATE bookings SET status = ? WHERE id = ?", (target_status, booking_id))
+    updated = database.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    return 200, booking_payload(updated)
+
+
 class TutorBridgeHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
@@ -178,7 +222,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.end_headers()
         self.wfile.write(body)
 
@@ -189,7 +233,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.end_headers()
 
     def session_user(self):
@@ -263,6 +307,15 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.create_booking()
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint bulunamadı."})
+
+    def do_PATCH(self):
+        path = urlparse(self.path).path
+        prefix = "/api/v1/bookings/"
+        suffix = "/status"
+        if path.startswith(prefix) and path.endswith(suffix):
+            self.change_booking_status(path[len(prefix):-len(suffix)])
+        else:
+            self.send_json(404, {"code": "not_found", "message": "Endpoint not found."})
 
     def do_DELETE(self):
         path = urlparse(self.path).path
@@ -363,6 +416,16 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 ).fetchone())
         self.send_json(status, payload)
 
+    def parse_booking_id(self, raw_booking_id):
+        try:
+            booking_id = str(uuid.UUID(raw_booking_id))
+            if booking_id != raw_booking_id.lower():
+                raise ValueError
+            return booking_id
+        except (ValueError, AttributeError):
+            self.send_json(400, {"code": "invalid_input", "message": "Booking ID must be a UUID."})
+            return None
+
     def list_bookings(self):
         user = self.booking_user()
         if user is None:
@@ -406,6 +469,25 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 parameters,
             ).fetchall()
         self.send_json(200, {"items": [booking_payload(booking) for booking in bookings]})
+
+    def change_booking_status(self, raw_booking_id):
+        teacher = self.booking_user()
+        if teacher is None:
+            return
+        booking_id = self.parse_booking_id(raw_booking_id)
+        if booking_id is None:
+            return
+        data = self.read_json()
+        if not isinstance(data, dict) or data.keys() != {"status"}:
+            self.send_json(400, {"code": "invalid_input", "message": "Supply only status."})
+            return
+        target_status = data["status"]
+        if not isinstance(target_status, str) or target_status not in BOOKING_STATUSES:
+            self.send_json(400, {"code": "invalid_input", "message": "status must be a valid booking status."})
+            return
+        with closing(connect_database()) as database, database:
+            status, payload = transition_booking_status(database, booking_id, teacher, target_status)
+        self.send_json(status, payload)
 
     def create_availability(self):
         teacher_id = self.availability_teacher()

@@ -2,12 +2,13 @@
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Barrier, Thread
 from unittest.mock import patch
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -105,6 +106,14 @@ class BookingsApiTests(unittest.TestCase):
             response = connection.getresponse()
             raw = response.read()
             return response.status, json.loads(raw) if raw else None
+
+    def change_status(self, booking_id, status, actor_id=TEACHER_ONE):
+        return self.request(
+            "PATCH",
+            f"/{booking_id}/status",
+            actor_id,
+            {"status": status},
+        )
 
     def add_slot(self, start, end, teacher_id=TEACHER_ONE, deleted_at=None):
         slot_id = str(uuid4())
@@ -352,3 +361,123 @@ class BookingsApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(len(result["items"]), 200)
         self.assertEqual(result["items"][0]["startTime"], server.utc_storage(first))
+
+    def test_teacher_can_approve_or_reject_only_own_pending_bookings(self):
+        start, end = self.future_interval()
+        approve_slot = self.add_slot(start, end)
+        reject_slot = self.add_slot(*self.future_interval(day=3))
+        approve_id = self.add_booking(approve_slot, STUDENT_ONE)
+        reject_id = self.add_booking(reject_slot, STUDENT_TWO)
+
+        approved_status, approved = self.change_status(approve_id, "approved")
+        rejected_status, rejected = self.change_status(reject_id, "rejected")
+        self.assertEqual(approved_status, 200)
+        self.assertEqual(approved["status"], "approved")
+        self.assertEqual(rejected_status, 200)
+        self.assertEqual(rejected["status"], "rejected")
+        self.assertEqual(self.change_status(reject_id, "approved")[0], 409)
+
+        repeated_status, repeated = self.request(
+            "POST", "", STUDENT_TWO, {"availabilityId": reject_slot}
+        )
+        self.assertEqual(repeated_status, 201)
+        self.assertEqual(repeated["status"], "pending")
+
+    def test_status_route_validates_input_and_hides_other_users_records(self):
+        start, end = self.future_interval()
+        slot_id = self.add_slot(start, end)
+        booking_id = self.add_booking(slot_id, STUDENT_ONE)
+
+        self.assertEqual(self.change_status(booking_id, "approved", actor_id=None)[0], 401)
+        self.assertEqual(self.change_status(booking_id, "approved", actor_id=TEACHER_TWO)[0], 403)
+        self.assertEqual(self.change_status(booking_id, "approved", actor_id=STUDENT_ONE)[0], 403)
+        self.assertEqual(self.change_status(booking_id, "approved", actor_id=UNCONNECTED_STUDENT)[0], 403)
+        self.assertEqual(self.change_status(str(uuid4()), "approved")[0], 404)
+        self.assertEqual(self.change_status("not-a-uuid", "approved")[0], 400)
+        self.assertEqual(
+            self.request("PATCH", f"/{booking_id}/status", TEACHER_ONE, {"status": "unknown"})[0],
+            400,
+        )
+        self.assertEqual(
+            self.request(
+                "PATCH",
+                f"/{booking_id}/status",
+                TEACHER_ONE,
+                {"status": "approved", "teacherId": TEACHER_TWO},
+            )[0],
+            400,
+        )
+
+    def test_terminal_bookings_and_unimplemented_cancellation_do_not_change_state(self):
+        start, end = self.future_interval()
+        pending_slot = self.add_slot(start, end)
+        rejected_slot = self.add_slot(*self.future_interval(day=3))
+        cancelled_slot = self.add_slot(*self.future_interval(day=4))
+        pending_id = self.add_booking(pending_slot, STUDENT_ONE)
+        rejected_id = self.add_booking(rejected_slot, STUDENT_ONE, "rejected")
+        cancelled_id = self.add_booking(cancelled_slot, STUDENT_ONE, "cancelled")
+
+        self.assertEqual(self.change_status(pending_id, "cancelled")[0], 409)
+        self.assertEqual(self.change_status(rejected_id, "approved")[0], 409)
+        self.assertEqual(self.change_status(cancelled_id, "approved")[0], 409)
+        with closing(server.connect_database()) as db:
+            states = db.execute(
+                "SELECT id, status FROM bookings ORDER BY id"
+            ).fetchall()
+        self.assertEqual(
+            {row["id"]: row["status"] for row in states},
+            {
+                pending_id: "pending",
+                rejected_id: "rejected",
+                cancelled_id: "cancelled",
+            },
+        )
+
+    def test_approval_rechecks_live_slot_and_half_open_teacher_conflicts(self):
+        start, end = self.future_interval()
+        approved_slot = self.add_slot(start, end)
+        overlap_slot = self.add_slot(
+            start + timedelta(minutes=30), end + timedelta(minutes=30)
+        )
+        adjacent_slot = self.add_slot(end, end + timedelta(hours=1))
+        self.add_booking(approved_slot, STUDENT_TWO, "approved")
+        overlapping_id = self.add_booking(overlap_slot, STUDENT_ONE)
+        adjacent_id = self.add_booking(adjacent_slot, STUDENT_ONE)
+
+        self.assertEqual(self.change_status(overlapping_id, "approved")[0], 409)
+        adjacent_status, adjacent = self.change_status(adjacent_id, "approved")
+        self.assertEqual(adjacent_status, 200)
+        self.assertEqual(adjacent["status"], "approved")
+
+        removed_slot = self.add_slot(*self.future_interval(day=5))
+        removed_id = self.add_booking(removed_slot, STUDENT_ONE)
+        with closing(server.connect_database()) as db, db:
+            db.execute(
+                "UPDATE availability SET deleted_at = ? WHERE id = ?",
+                (server.utc_storage(server.utc_now()), removed_slot),
+            )
+        self.assertEqual(self.change_status(removed_id, "approved")[0], 409)
+
+    def test_racing_conflicting_approvals_allow_only_one_success(self):
+        start, end = self.future_interval()
+        shared_slot = self.add_slot(start, end)
+        first_id = self.add_booking(shared_slot, STUDENT_ONE)
+        second_id = self.add_booking(shared_slot, STUDENT_TWO)
+        barrier = Barrier(2, timeout=5)
+
+        def approve(booking_id):
+            barrier.wait()
+            return self.change_status(booking_id, "approved")[0]
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(approve, (first_id, second_id)))
+
+        self.assertEqual(sorted(results), [200, 409])
+        with closing(server.connect_database()) as db:
+            statuses = db.execute(
+                "SELECT status, COUNT(*) AS count FROM bookings GROUP BY status"
+            ).fetchall()
+        self.assertEqual(
+            {row["status"]: row["count"] for row in statuses},
+            {"approved": 1, "pending": 1},
+        )
