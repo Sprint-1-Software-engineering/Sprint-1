@@ -94,6 +94,10 @@ Assigned work: diagram and user-flow review, [Issue #46](https://github.com/Spri
 
 Created the [Figma design](https://www.figma.com/design/sUCAuJ5j1WEXdGBJKSc8QJ) and clickable teacher/student prototype, authored the [UI/UX handoff](docs/sprint-2/UI-UX.md), and documented [screen transitions](docs/sprint-2/ui-ux/Screen-Flows.md). Tracking: [Issue #66](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/66). Initial delivery: [PR #67](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/67), [handoff commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/f735d3a0ae26a13a0baf00b3f6ab5192042f8d3f) and [transitions and export commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/19c31c9b9b8c1b8efff2a15c51ca71eba3a908e5). The follow-up adds invitation, lesson and homework decision diagrams, seven Figma PNGs and an updated review handoff. Mehmet approved the initial PR snapshot. Toprak authored the completion in PR #69; independent review and merge are recorded there.
 
+### Sprint 3 - Assignment sharing and workspace
+
+Implemented the assignment upload, list, details and protected download endpoints for [#41](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/41) and [#42](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/42). Added a profile-aware workspace that calls the connection, assignment and lesson APIs. Local evidence: API and tests commit `7e52c6c`; workspace commit `bb892d7`. The assignment HTTP test verified byte-for-byte download and denied access with a synthetic relationship fixture. Invitation integration depends on [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95); unavailable lesson endpoints were not demonstrated end to end.
+
 ## Arda Demir
 Student ID: 230201033 · GitHub: [@ardmr26](https://github.com/ardmr26)
 Role: Process. Responsibilities: Frontend; sprint tracking and contribution records.
