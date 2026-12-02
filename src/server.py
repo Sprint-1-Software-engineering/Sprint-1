@@ -18,6 +18,15 @@ PROJECT_ROOT = ROOT.parent
 DATABASE_PATH = PROJECT_ROOT / "data" / "tutorbridge.db"
 EMAIL_LOCAL_PATTERN = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$")
 EMAIL_DOMAIN_PATTERN = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
+PUBLIC_ASSETS = {
+    "/": "index.html",
+    "/index.html": "index.html",
+    "/login.html": "login.html",
+    "/register.html": "register.html",
+    "/main_page.html": "main_page.html",
+    "/style.css": "style.css",
+    "/script.js": "script.js",
+}
 
 API_DATETIME = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
@@ -138,6 +147,12 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.get_current_user()
             return
         super().do_GET()
+
+    def translate_path(self, path):
+        asset = PUBLIC_ASSETS.get(urlparse(path).path)
+        if asset is None:
+            return ""
+        return str(ROOT / asset)
 
     def send_json(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")

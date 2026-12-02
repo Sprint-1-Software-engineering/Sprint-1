@@ -45,6 +45,47 @@ class AuthApiTests(unittest.TestCase):
         connection.close()
         return response.status, response_body
 
+    def request_static(self, path):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            connection.request("GET", path)
+            response = connection.getresponse()
+            return response.status, response.read()
+        finally:
+            connection.close()
+
+    def test_static_handler_serves_only_allowlisted_frontend_assets(self):
+        allowed_paths = (
+            "/",
+            "/index.html",
+            "/login.html",
+            "/register.html",
+            "/main_page.html",
+            "/style.css",
+            "/script.js",
+        )
+        for path in allowed_paths:
+            with self.subTest(path=path):
+                status, body = self.request_static(path)
+                self.assertEqual(status, 200)
+                self.assertTrue(body)
+
+    def test_static_handler_hides_source_runtime_and_private_paths(self):
+        denied_paths = (
+            "/server.py",
+            "/data/tutorbridge.db",
+            "/../data/tutorbridge.db",
+            "/%2e%2e/data/tutorbridge.db",
+            "/__pycache__/",
+            "/.git/config",
+        )
+        for path in denied_paths:
+            with self.subTest(path=path):
+                status, body = self.request_static(path)
+                self.assertEqual(status, 404)
+                self.assertNotIn(b"class TutorBridgeHandler", body)
+                self.assertNotIn(b"SQLite format 3", body)
+
     def test_register_rejects_null_name(self):
         status, body = self.request("POST", "/api/v1/auth/register", {
             "name": None,
