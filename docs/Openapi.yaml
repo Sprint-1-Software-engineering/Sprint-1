@@ -202,6 +202,10 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
+        '503':
+          description: The connection schema dependency is not installed.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Error'}}
       requestBody:
         required: true
         content:

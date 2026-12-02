@@ -10,6 +10,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Barrier, Thread
 from unittest.mock import patch
+from uuid import uuid4
 
 from src import server
 
@@ -28,21 +29,16 @@ class AvailabilityApiTests(unittest.TestCase):
         server.initialize_database()
 
         with closing(server.connect_database()) as db, db:
-            for user_id, role in (("teacher-one", "teacher"), ("teacher-two", "teacher"), ("student", "student")):
+            for user_id, role in (
+                ("teacher-one", "teacher"),
+                ("teacher-two", "teacher"),
+                ("student", "student"),
+            ):
                 db.execute(
                     "INSERT INTO users VALUES (?, ?, ?, 'unused-test-hash', ?, '2035-01-01')",
                     (user_id, user_id, f"{user_id}@example.test", role),
                 )
                 db.execute("INSERT INTO auth_tokens VALUES (?, ?, '2035-01-02T00:00:00+00:00')", (user_id, user_id))
-            # Fixture for the agreed shape of the booking migration. This does not
-            # stand up a booking API or claim coverage of booking implementation.
-            db.execute("""
-                CREATE TABLE bookings (
-                    id INTEGER PRIMARY KEY,
-                    availability_id TEXT REFERENCES availability(id),
-                    status TEXT NOT NULL
-                )
-            """)
 
         http = ThreadingHTTPServer(("127.0.0.1", 0), server.TutorBridgeHandler)
         cls.addClassCleanup(http.server_close)
@@ -117,7 +113,22 @@ class AvailabilityApiTests(unittest.TestCase):
                 self.assertEqual(status, 201)
                 slot_id = slot["id"]
                 with closing(server.connect_database()) as db, db:
-                    db.execute("INSERT INTO bookings (availability_id, status) VALUES (?, ?)", (slot_id, state))
+                    db.execute(
+                        """
+                        INSERT INTO bookings
+                            (id, teacher_id, student_id, availability_id, start_time, end_time, status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(uuid4()),
+                            "teacher-one",
+                            "student",
+                            slot_id,
+                            slot["startTime"],
+                            slot["endTime"],
+                            state,
+                        ),
+                    )
                 self.assertEqual(self.request("DELETE", "/" + slot_id, "teacher-one")[0], 409)
                 with closing(server.connect_database()) as db, db:
                     db.execute("UPDATE bookings SET status = 'cancelled' WHERE availability_id = ?", (slot_id,))
