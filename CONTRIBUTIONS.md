@@ -96,7 +96,9 @@ Created the [Figma design](https://www.figma.com/design/sUCAuJ5j1WEXdGBJKSc8QJ) 
 
 ### Sprint 3 - Assignment sharing and workspace
 
-Implemented the assignment upload, list, details and protected download endpoints for [#41](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/41) and [#42](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/42). Added a profile-aware workspace that calls the connection, assignment and lesson APIs. Local evidence: API and tests commit `7e52c6c`; workspace commit `bb892d7`. The assignment HTTP test verified byte-for-byte download and denied access with a synthetic relationship fixture. Invitation integration depends on [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95); unavailable lesson endpoints were not demonstrated end to end.
+Implemented assignment upload, list, details and protected download for [#41](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/41) and [#42](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/42), and a profile-aware workspace that calls the connection, assignment and lesson APIs. See [PR #99](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/99), API commit `7e52c6c` and workspace commit `bb892d7`.
+
+Addressed review findings with bounded PNG scanline validation, a shared session guard on the combined candidate and exact workspace asset routes. The temporary candidate with [#95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95) and [#92](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/92) passed real HTTP invitation-to-download and public asset checks. Both dependencies remain separate. Lesson browser flows and coverage were not measured.
 
 ## Arda Demir
 Student ID: 230201033 · GitHub: [@ardmr26](https://github.com/ardmr26)
