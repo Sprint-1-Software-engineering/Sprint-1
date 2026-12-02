@@ -24,9 +24,11 @@ setupPasswordToggle("passwordToggle", "password");
 setupPasswordToggle("registerPasswordToggle", "registerPassword");
 
 function setError(input, messageElement, message) {
+  const isInvalid = Boolean(message);
   messageElement.textContent = message;
-  input.closest(".input-wrap").classList.toggle("invalid", Boolean(message));
-  input.setAttribute("aria-invalid", Boolean(message));
+  input.setAttribute("aria-invalid", String(isInvalid));
+  const inputWrap = input.closest(".input-wrap");
+  if (inputWrap) inputWrap.classList.toggle("invalid", isInvalid);
 }
 
 if (loginForm) {
@@ -227,16 +229,19 @@ if (menuToggle && obsSidebar && sidebarBackdrop) {
   });
 }
 
-const logoutButton = document.getElementById("logoutButton");
-if (logoutButton) {
+document.querySelectorAll("[data-logout]").forEach((logoutButton) => {
   logoutButton.addEventListener("click", () => {
     localStorage.removeItem("tutorbridge_access_token");
-    window.location.href = "login.html";
+    window.location.replace("login.html");
   });
-}
+});
 
 const userNameTargets = document.querySelectorAll("[data-user-name]");
-if (userNameTargets.length > 0) {
+const studentWorkspace = document.getElementById("studentWorkspace");
+const teacherWorkspace = document.getElementById("teacherWorkspace");
+const workspaceStatus = document.getElementById("workspaceStatus");
+
+if (studentWorkspace && teacherWorkspace && workspaceStatus) {
   const setUserName = (name) => {
     userNameTargets.forEach((element) => {
       element.textContent = name;
@@ -247,24 +252,56 @@ if (userNameTargets.length > 0) {
     });
   };
 
+  const workspaceMessage = document.getElementById("workspaceMessage");
+  const workspaceRetry = document.getElementById("workspaceRetry");
   const accessToken = localStorage.getItem("tutorbridge_access_token");
-  if (accessToken) {
-    fetch(`${API_BASE_URL}/api/v1/users/me`, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    })
-      .then(async (response) => {
-        const data = await response.json();
-        if (response.status === 401) {
-          localStorage.removeItem("tutorbridge_access_token");
-          window.location.href = "login.html";
-          return;
-        }
-        if (!response.ok) throw new Error(data.message || "Kullanıcı bilgisi alınamadı.");
-        setUserName(data.name);
-      })
-      .catch((error) => {
-        const nameError = document.getElementById("userNameError");
-        if (nameError) nameError.textContent = error.message;
+
+  const loadWorkspace = async () => {
+    workspaceRetry.hidden = true;
+    workspaceMessage.textContent = "Hesap bilgileriniz doğrulanıyor.";
+    workspaceStatus.hidden = false;
+
+    if (!accessToken) {
+      window.location.replace("login.html");
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
       });
-  }
+      const data = await response.json();
+      if (response.status === 401) {
+        localStorage.removeItem("tutorbridge_access_token");
+        window.location.replace("login.html");
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(data.message || "Kullanıcı bilgisi alınamadı.");
+      }
+      if (typeof data.name !== "string") {
+        throw new Error("Hesap profilindeki ad bilgisi geçersiz.");
+      }
+
+      const workspace = data.role === "teacher"
+        ? teacherWorkspace
+        : data.role === "student"
+          ? studentWorkspace
+          : null;
+      if (!workspace) {
+        throw new Error("Hesabınız için geçerli bir çalışma alanı bulunamadı.");
+      }
+
+      setUserName(data.name);
+      teacherWorkspace.hidden = workspace !== teacherWorkspace;
+      studentWorkspace.hidden = workspace !== studentWorkspace;
+      workspaceStatus.hidden = true;
+    } catch (error) {
+      workspaceMessage.textContent = error.message || "Profiliniz yüklenemedi.";
+      workspaceRetry.hidden = false;
+    }
+  };
+
+  workspaceRetry.addEventListener("click", loadWorkspace);
+  loadWorkspace();
 }

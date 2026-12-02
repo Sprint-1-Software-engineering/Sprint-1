@@ -88,7 +88,7 @@ Contract operation(s): `POST /auth/login`.
 - **AC-02.1:** Valid credentials return 200 with a bearer accessToken, tokenType Bearer and expiresIn 3600; the token identifies the account and its stored role.
 - **AC-02.2:** Incorrect credentials return generic 401 without identifying which credential was wrong; malformed input returns 400.
 - **AC-02.3:** Protected operations reject missing, malformed, unknown and expired credentials with 401. The session is invalid at its expiry time.
-- **AC-02.4:** The client uses the authenticated profile to select the teacher or student journey; neither role is silently treated as the other. This UI requirement remains unaccepted in PR #58.
+- **AC-02.4:** The client uses the authenticated profile to select the teacher or student journey; neither role is silently treated as the other. Runtime role routing is tracked separately under T-15 / #61 because the initial auth implementation did not include it.
 
 <a id="fr-03"></a>
 <a id="fr-03"></a>
