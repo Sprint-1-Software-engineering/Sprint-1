@@ -26,6 +26,10 @@ Technical proposals for [Issue #75](https://github.com/Sprint-1-Software-enginee
 
 Validation on Python 3.14.5: `python -m unittest discover -s tests -v` passed (42 tests, no expected failures). These are local HTTP-handler tests with a temporary SQLite database; no browser or deployed-server test was run. Tracking: [Issue #71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71), [Issue #74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74).
 
+### Sprint 3 - Auth form validation accessibility
+
+Under [Issue #84](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/84), associated field errors with their inputs, exposed server errors to assistive technology, updated `aria-invalid`, and focused the first invalid field. PR validation reports 42 passing unit tests, `node --check src/script.js`, `git diff --check`, and headless browser checks; no screen-reader test was performed. Evidence: [PR #91](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/91), [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/8a13833fb233a9494c184620bbdfebbd6ff312ea).
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.
