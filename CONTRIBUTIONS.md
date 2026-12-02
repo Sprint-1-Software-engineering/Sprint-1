@@ -26,6 +26,14 @@ Technical proposals for [Issue #75](https://github.com/Sprint-1-Software-enginee
 
 Validation on Python 3.14.5: `python -m unittest discover -s tests -v` passed (42 tests, no expected failures). These are local HTTP-handler tests with a temporary SQLite database; no browser or deployed-server test was run. Tracking: [Issue #71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71), [Issue #74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74).
 
+### Sprint 3 - Booking requests and listing
+
+Under [#23](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/23) and [#37](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/37), implemented authenticated booking requests and participant-scoped `GET /bookings` with UTC/date/status filters, stable ordering and the 200-item cap. The request route requires the relationships schema from open PR #95; tests use synthetic relationship fixtures and do not claim a live connection-flow integration. The list API is backend support for Kemal's calendar work; the UI is not complete. Validation: the request/list branch passed `python -m unittest discover -s tests -v` (57 tests). Evidence: [request/list implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/dfaee277afb0396773d32980cc321ea2779542dd).
+
+### Sprint 3 - Teacher booking decisions
+
+Under [#24](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/24) and [#38](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/38), added the owning teacher's pending-request approve/reject API, terminal-state checks and serialized overlap revalidation so conflicting approvals cannot both succeed. Cancellation remains Berke's separate [#26](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/26)/[#40](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/40) work and is not claimed complete. Validation: `python -m unittest discover -s tests -v` passed (62 tests); `python -m unittest discover -s tests -p test_bookings_api.py -v` passed (13 tests). Evidence: [teacher-decision implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/7a560edd5a16507177ed44d0885ef5e833d9cfd1).
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.
