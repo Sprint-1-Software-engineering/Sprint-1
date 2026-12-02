@@ -19,6 +19,7 @@ DATABASE_PATH = PROJECT_ROOT / "data" / "tutorbridge.db"
 EMAIL_LOCAL_PATTERN = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$")
 EMAIL_DOMAIN_PATTERN = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 
+
 API_DATETIME = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
     r"(?:[.][0-9]{1,6})?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
@@ -58,7 +59,7 @@ def connect_database():
 
 
 def initialize_database():
-    with connect_database() as database:
+    with closing(connect_database()) as database, database:
         database.executescript(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -90,6 +91,20 @@ def initialize_database():
 
             CREATE INDEX IF NOT EXISTS idx_availability_teacher_start
                 ON availability(teacher_id, start_time) WHERE deleted_at IS NULL;
+
+            CREATE TABLE IF NOT EXISTS invitations (
+                id TEXT PRIMARY KEY,
+                teacher_id TEXT NOT NULL REFERENCES users(id),
+                student_email TEXT NOT NULL,
+                code_hash TEXT NOT NULL UNIQUE,
+                expires_at TEXT NOT NULL,
+                consumed_at TEXT
+            );
+            CREATE TABLE IF NOT EXISTS relationships (
+                teacher_id TEXT NOT NULL REFERENCES users(id),
+                student_id TEXT NOT NULL REFERENCES users(id),
+                PRIMARY KEY (teacher_id, student_id)
+            );
             """
         )
 
@@ -119,6 +134,24 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
+def normalize_email(value):
+    if not isinstance(value, str):
+        return None
+    value = value.strip().lower()
+    if not 3 <= len(value) <= 254 or value.count("@") != 1:
+        return None
+    local, domain = value.rsplit("@", 1)
+    if (not 1 <= len(local) <= 64 or local.startswith(".")
+            or local.endswith(".") or ".." in local
+            or not EMAIL_LOCAL_PATTERN.fullmatch(local)
+            or not EMAIL_DOMAIN_PATTERN.fullmatch(domain)):
+        return None
+    if any(len(label) > 63 or label.startswith("-") or label.endswith("-")
+           for label in domain.split(".")):
+        return None
+    return value
+
+
 def has_active_bookings(database, slot_id):
     # The booking migration belongs to the booking API. Until it lands there
     # cannot be application-created bookings in this database.
@@ -134,8 +167,12 @@ def has_active_bookings(database, slot_id):
 
 class TutorBridgeHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if urlparse(self.path).path == "/api/v1/users/me":
+        path = urlparse(self.path).path
+        if path == "/api/v1/users/me":
             self.get_current_user()
+            return
+        if path in ("/api/v1/teachers/me/students", "/api/v1/students/me/teachers"):
+            self.list_connections("teacher" if path.endswith("/students") else "student")
             return
         super().do_GET()
 
@@ -154,6 +191,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_no_content()
 
+
     def send_no_content(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -161,11 +199,12 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.end_headers()
 
-    def session_user(self):
+
+    def authenticated_user(self, role=None):
         scheme, separator, token = self.headers.get("Authorization", "").partition(" ")
         if scheme.lower() != "bearer" or not separator or not token:
             self.send_json(401, {"code": "unauthorized", "message": "Giriş yapmanız gerekiyor."})
-            return None
+            return
 
         with closing(connect_database()) as database:
             user = database.execute(
@@ -180,23 +219,22 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
 
         if user is None:
             self.send_json(401, {"code": "unauthorized", "message": "Oturum süreniz dolmuş. Yeniden giriş yapın."})
-            return None
+            return
 
+        if role is not None and user["role"] != role:
+            self.send_json(403, {"code": "forbidden", "message": "Bu işlem için yetkiniz yok."})
+            return
         return user
 
     def get_current_user(self):
-        user = self.session_user()
-        if user is not None:
-            self.send_json(200, dict(user))
-
-    def availability_teacher(self):
-        user = self.session_user()
+        user = self.authenticated_user()
         if user is None:
-            return None
-        if user["role"] != "teacher":
-            self.send_json(403, {"code": "forbidden", "message": "Teacher access is required."})
-            return None
-        return user["id"]
+            return
+
+        self.send_json(
+            200,
+            {"id": user["id"], "name": user["name"], "email": user["email"], "role": user["role"]},
+        )
 
     def read_json(self):
         try:
@@ -217,10 +255,18 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.register_user()
         elif path == "/api/v1/auth/login":
             self.login_user()
+        elif path == "/api/v1/invitations":
+            self.create_invitation()
+        elif path == "/api/v1/invitations/accept":
+            self.accept_invitation()
         elif path == "/api/v1/availability":
             self.create_availability()
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint bulunamadı."})
+
+    def availability_teacher(self):
+        user = self.authenticated_user("teacher")
+        return user["id"] if user is not None else None
 
     def do_DELETE(self):
         path = urlparse(self.path).path
@@ -229,6 +275,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.delete_availability(path[len(prefix):])
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint not found."})
+
 
     def create_availability(self):
         teacher_id = self.availability_teacher()
@@ -262,6 +309,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 status, payload = 201, {"id": slot_id, "teacherId": teacher_id, "startTime": start, "endTime": end}
         self.send_json(status, payload)
 
+
     def delete_availability(self, raw_slot_id):
         teacher_id = self.availability_teacher()
         if teacher_id is None:
@@ -294,6 +342,91 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         else:
             self.send_json(status, payload)
 
+
+    def create_invitation(self):
+        teacher = self.authenticated_user("teacher")
+        if teacher is None:
+            return
+        data = self.read_json()
+        email = normalize_email(data.get("studentEmail")) if isinstance(data, dict) else None
+        if not email or set(data) != {"studentEmail"}:
+            self.send_json(400, {"code": "invalid_input", "message": "Geçerli bir öğrenci e-postası girin."})
+            return
+
+        invitation_id = str(uuid.uuid4())
+        code = secrets.token_urlsafe(32)
+        expires_at = (utc_now() + timedelta(days=7)).isoformat()
+        with closing(connect_database()) as database, database:
+            database.execute("BEGIN IMMEDIATE")
+            connected = database.execute(
+                "SELECT 1 FROM relationships r JOIN users u ON u.id = r.student_id "
+                "WHERE r.teacher_id = ? AND u.email = ?", (teacher["id"], email)
+            ).fetchone()
+            if connected:
+                self.send_json(409, {"code": "conflict", "message": "Öğrenci zaten bağlantılarınızda."})
+                return
+            database.execute(
+                "INSERT INTO invitations (id, teacher_id, student_email, code_hash, expires_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (invitation_id, teacher["id"], email, hashlib.sha256(code.encode()).hexdigest(), expires_at),
+            )
+        self.send_json(201, {"id": invitation_id, "teacherId": teacher["id"],
+                             "studentEmail": email, "code": code, "expiresAt": expires_at})
+
+    def accept_invitation(self):
+        student = self.authenticated_user("student")
+        if student is None:
+            return
+        data = self.read_json()
+        code = data.get("code") if isinstance(data, dict) else None
+        if (not isinstance(code, str) or not 16 <= len(code) <= 128
+                or set(data) != {"code"}):
+            self.send_json(400, {"code": "invalid_input", "message": "Geçerli bir davet kodu girin."})
+            return
+
+        with closing(connect_database()) as database, database:
+            # Lock before reading so concurrent accepts cannot consume the same code.
+            database.execute("BEGIN IMMEDIATE")
+            invitation = database.execute(
+                "SELECT * FROM invitations WHERE code_hash = ?",
+                (hashlib.sha256(code.encode()).hexdigest(),),
+            ).fetchone()
+            if invitation is None:
+                self.send_json(404, {"code": "not_found", "message": "Davet bulunamadı."})
+                return
+            if invitation["student_email"] != student["email"]:
+                self.send_json(403, {"code": "forbidden", "message": "Davet bu hesaba ait değil."})
+                return
+            now = utc_now().isoformat()
+            if invitation["consumed_at"] is not None or invitation["expires_at"] <= now:
+                self.send_json(409, {"code": "conflict", "message": "Davet kullanılmış veya süresi dolmuş."})
+                return
+            try:
+                database.execute(
+                    "INSERT INTO relationships (teacher_id, student_id) VALUES (?, ?)",
+                    (invitation["teacher_id"], student["id"]),
+                )
+            except sqlite3.IntegrityError:
+                self.send_json(409, {"code": "conflict", "message": "Bu bağlantı zaten mevcut."})
+                return
+            database.execute("UPDATE invitations SET consumed_at = ? WHERE id = ?",
+                             (now, invitation["id"]))
+        self.send_json(201, {"teacherId": invitation["teacher_id"], "studentId": student["id"]})
+
+    def list_connections(self, role):
+        user = self.authenticated_user(role)
+        if user is None:
+            return
+        if role == "teacher":
+            query = ("SELECT u.id, u.name, u.email, u.role FROM relationships r "
+                     "JOIN users u ON u.id = r.student_id WHERE r.teacher_id = ? ")
+        else:
+            query = ("SELECT u.id, u.name, u.email, u.role FROM relationships r "
+                     "JOIN users u ON u.id = r.teacher_id WHERE r.student_id = ? ")
+        with closing(connect_database()) as database:
+            rows = database.execute(query + "ORDER BY u.name, u.id LIMIT 200", (user["id"],)).fetchall()
+        self.send_json(200, {"items": [dict(row) for row in rows]})
+
     def register_user(self):
         data = self.read_json()
         if not isinstance(data, dict):
@@ -317,24 +450,8 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         if not 1 <= len(name) <= 100:
             self.send_json(400, {"code": "invalid_input", "message": "Ad ve soyadı girin."})
             return
-        if not isinstance(email, str):
-            self.send_json(400, {"code": "invalid_input", "message": "Geçerli bir e-posta girin."})
-            return
-        email = email.strip().lower()
-        if not 3 <= len(email) <= 254 or email.count("@") != 1:
-            self.send_json(400, {"code": "invalid_input", "message": "Geçerli bir e-posta girin."})
-            return
-        local_part, domain = email.rsplit("@", 1)
-        if (not 1 <= len(local_part) <= 64
-                or local_part.startswith(".")
-                or local_part.endswith(".")
-                or ".." in local_part
-                or not EMAIL_LOCAL_PATTERN.fullmatch(local_part)
-                or not EMAIL_DOMAIN_PATTERN.fullmatch(domain)):
-            self.send_json(400, {"code": "invalid_input", "message": "Geçerli bir e-posta girin."})
-            return
-        domain_labels = domain.split(".")
-        if any(not label or len(label) > 63 or label.startswith("-") or label.endswith("-") for label in domain_labels):
+        email = normalize_email(email)
+        if email is None:
             self.send_json(400, {"code": "invalid_input", "message": "Geçerli bir e-posta girin."})
             return
         if not isinstance(password, str):
@@ -354,7 +471,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         created_at = utc_now().isoformat()
 
         try:
-            with connect_database() as database:
+            with closing(connect_database()) as database, database:
                 database.execute(
                     """
                     INSERT INTO users (id, name, email, password_hash, role, created_at)
@@ -389,7 +506,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             return
         email = email.strip().lower()
 
-        with connect_database() as database:
+        with closing(connect_database()) as database, database:
             user = database.execute(
                 "SELECT id, name, email, password_hash, role FROM users WHERE email = ?",
                 (email,),
