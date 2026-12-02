@@ -73,6 +73,11 @@ history, and extended the HTTP journey to exercise invitations and availability 
 The combined suite passed 62 tests. This is integration/review work, not authorship of
 Berke's availability feature; unit coverage is still below the Sprint 3 target.
 
+On 2 December, explicitly closed auth database handles after transaction completion and
+added two isolated lifecycle tests following Kemal's Windows integration-cleanup report.
+The local suite passed 64 tests; Windows re-verification remains pending. The change is
+part of PR #95 and preserves the transaction and authentication rules.
+
 ## Berat Erdem Yalçın
 Student ID: 220201052 · GitHub: [@SunsetEva](https://github.com/SunsetEva)
 Role: Quality. Responsibilities: Backend & testing; QA and acceptance criteria.

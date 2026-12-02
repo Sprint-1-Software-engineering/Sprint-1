@@ -88,6 +88,14 @@ PR #95 still needs independent review of its latest head before merging.
 PR #97 adds the unit-only CI gate and remains open. Its measured baseline is 23.63%, below
 the required 50%; neither this integration result nor 62 passing tests satisfies that target.
 
+Database lifecycle follow-up on 2 December: a Windows combined run reported that the
+connection tests could not remove their temporary SQLite database. Registration and login
+used SQLite transaction contexts without explicitly closing their handles. Both now close
+the connection after the transaction on success and failure. Two isolated lifecycle tests
+cover successful/duplicate registration and successful/failed login; the full local suite
+passes 64 tests. Windows re-verification is pending. This does not claim to fix the separate
+previously deferred smoke-script cleanup issue or change authentication behavior.
+
 ## Definition of ready for submission
 
 - A clean copy can start using documented steps without real personal data or secrets.

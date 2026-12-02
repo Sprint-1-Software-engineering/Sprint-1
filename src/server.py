@@ -471,7 +471,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         created_at = utc_now().isoformat()
 
         try:
-            with connect_database() as database:
+            with closing(connect_database()) as database, database:
                 database.execute(
                     """
                     INSERT INTO users (id, name, email, password_hash, role, created_at)
@@ -506,7 +506,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             return
         email = email.strip().lower()
 
-        with connect_database() as database:
+        with closing(connect_database()) as database, database:
             user = database.execute(
                 "SELECT id, name, email, password_hash, role FROM users WHERE email = ?",
                 (email,),
