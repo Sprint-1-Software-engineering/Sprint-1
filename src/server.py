@@ -211,11 +211,17 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
 
     def send_login_error(self, retry_after=None):
         if retry_after is None:
-            self.send_json(401, {"error": "Invalid credentials"})
+            self.send_json(
+                401,
+                {"code": "unauthorized", "message": "E-posta veya şifre hatalı."},
+            )
         else:
             self.send_json(
                 429,
-                {"error": "Too many attempts"},
+                {
+                    "code": "too_many_attempts",
+                    "message": "Giriş denemeleri geçici olarak sınırlandı.",
+                },
                 {"Retry-After": str(retry_after)},
             )
 

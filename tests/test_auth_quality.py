@@ -249,7 +249,8 @@ class AuthQualityTests(unittest.TestCase):
                     {"email": identifier, "password": "wrong-password-123"},
                 )
                 self.assertEqual(status, 401)
-                self.assertEqual(body, {"error": "Invalid credentials"})
+                self.assertEqual(body["code"], "unauthorized")
+                self.assertEqual(set(body), {"code", "message"})
 
             status, body, headers = self.request_with_headers(
                 "POST",
@@ -261,8 +262,22 @@ class AuthQualityTests(unittest.TestCase):
         self.assertEqual(
             outcomes,
             [
-                (429, {"error": "Too many attempts"}, "900"),
-                (429, {"error": "Too many attempts"}, "900"),
+                (
+                    429,
+                    {
+                        "code": "too_many_attempts",
+                        "message": "Giriş denemeleri geçici olarak sınırlandı.",
+                    },
+                    "900",
+                ),
+                (
+                    429,
+                    {
+                        "code": "too_many_attempts",
+                        "message": "Giriş denemeleri geçici olarak sınırlandı.",
+                    },
+                    "900",
+                ),
             ],
         )
 
@@ -272,12 +287,12 @@ class AuthQualityTests(unittest.TestCase):
 
         status, body = self.login(email, password="wrong-password-123")
         self.assertEqual(status, 401)
-        self.assertEqual(body, {"error": "Invalid credentials"})
+        self.assertEqual(body["code"], "unauthorized")
 
         clock.advance(minutes=15)
         status, body = self.login("missing@example.test", password="wrong-password-123")
         self.assertEqual(status, 401)
-        self.assertEqual(body, {"error": "Invalid credentials"})
+        self.assertEqual(body["code"], "unauthorized")
 
     def test_identifier_throttle_expires_at_fixed_cooldown_boundary(self):
         clock = FakeClock()
@@ -324,7 +339,8 @@ class AuthQualityTests(unittest.TestCase):
             {"email": email, "password": PASSWORD},
         )
         self.assertEqual(status, 429)
-        self.assertEqual(body, {"error": "Too many attempts"})
+        self.assertEqual(body["code"], "too_many_attempts")
+        self.assertEqual(set(body), {"code", "message"})
         self.assertEqual(headers["retry-after"], "900")
 
     def test_l05_l08_login_input_validation(self):
