@@ -26,6 +26,7 @@ def make_handler(body=None, headers=None, raw=None, path="/"):
     handler.rfile = io.BytesIO(payload)
     handler.wfile = io.BytesIO()
     handler.path = path
+    handler.client_address = ("127.0.0.1", 50000)  # set by the socket server in real requests
     handler.send_response = Mock()
     handler.send_header = Mock()
     handler.end_headers = Mock()

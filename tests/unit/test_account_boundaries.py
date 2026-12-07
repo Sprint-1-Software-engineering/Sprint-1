@@ -120,6 +120,13 @@ class RegistrationBoundaryTests(unittest.TestCase):
 
 
 class LoginBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        # Once login-attempt limiting (#93) exists, its process-wide counters must not leak between tests.
+        if hasattr(server, "LoginAttemptLimiter"):
+            patcher = patch.object(server, "LOGIN_ATTEMPT_LIMITER", server.LoginAttemptLimiter())
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
     def login(self, data, row=None, password_ok=False):
         handler = make_handler(data)
         database = ScriptedDatabase({"FROM users": row})
