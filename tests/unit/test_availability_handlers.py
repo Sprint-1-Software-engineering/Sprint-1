@@ -7,11 +7,11 @@ handler makes from what the database returns, and the order of its steps.
 import unittest
 import uuid
 from datetime import timedelta
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from src import server
 
-from .handler_support import FIXED_NOW, STUDENT, TEACHER, ScriptedDatabase, make_handler, sent
+from .handler_support import BEARER, FIXED_NOW, STUDENT, TEACHER, ScriptedDatabase, make_handler, sent
 
 SLOT_ID = "33333333-3333-4333-8333-333333333333"
 OTHER_TEACHER = "44444444-4444-4444-8444-444444444444"
@@ -28,20 +28,24 @@ def interval(start_offset, length=timedelta(hours=1)):
 
 class CreateAvailabilityTests(unittest.TestCase):
     def create(self, body, user=TEACHER, rows=None):
-        handler = make_handler(body)
-        handler.session_user = Mock(return_value=user)
-        database = ScriptedDatabase(rows)
+        handler = make_handler(body, headers=BEARER)
+        database = ScriptedDatabase(rows, user=user)
         with (patch.object(server, "connect_database", return_value=database.connection) as connect,
               patch.object(server, "utc_now", return_value=FIXED_NOW)):
             handler.create_availability()
         return handler, database, connect
 
     def test_student_is_403_and_nothing_is_read_or_written(self):
-        handler, database, connect = self.create(interval(timedelta(days=1)), user=STUDENT)
+        handler, database, _ = self.create(interval(timedelta(days=1)), user=STUDENT)
         self.assertEqual(sent(handler, 403)["code"], "forbidden")
-        connect.assert_not_called()
+        self.assertEqual(database.domain_statements, [])
 
-    def test_invalid_requests_are_400_before_any_database_access(self):
+    def test_unknown_session_is_401_and_nothing_is_read_or_written(self):
+        handler, database, _ = self.create(interval(timedelta(days=1)), user=None)
+        self.assertEqual(sent(handler, 401)["code"], "unauthorized")
+        self.assertEqual(database.domain_statements, [])
+
+    def test_invalid_requests_are_400_before_any_availability_access(self):
         valid = interval(timedelta(days=1))
         bad_bodies = [None, [], "text", {}, {"startTime": valid["startTime"]},
                       dict(valid, teacherId=TEACHER["id"]),           # owner must come from the session
@@ -50,9 +54,9 @@ class CreateAvailabilityTests(unittest.TestCase):
                       {"startTime": valid["endTime"], "endTime": valid["startTime"]}]  # reversed
         for body in bad_bodies:
             with self.subTest(body=body):
-                handler, _, connect = self.create(body)
+                handler, database, _ = self.create(body)
                 self.assertEqual(sent(handler, 400)["code"], "invalid_input")
-                connect.assert_not_called()
+                self.assertEqual(database.domain_statements, [])
 
     def test_a_start_equal_to_now_or_in_the_past_is_400_and_one_microsecond_later_is_allowed(self):
         for offset, status in ((timedelta(days=-1), 400), (timedelta(0), 400),
@@ -85,9 +89,9 @@ class CreateAvailabilityTests(unittest.TestCase):
 
     def test_the_write_transaction_starts_before_the_overlap_check_and_the_insert(self):
         _, database, _ = self.create(interval(timedelta(days=1)))
-        order = [sql.split(" ")[0] + " " + sql.split(" ")[1] for sql, _ in database.statements]
-        self.assertEqual(database.statements[0][0], "BEGIN IMMEDIATE")
-        self.assertLess(order.index("SELECT 1"), order.index("INSERT INTO"))
+        kinds = [" ".join(sql.split(" ")[:2]) for sql, _ in database.domain_statements]
+        self.assertEqual(kinds[0], "BEGIN IMMEDIATE")
+        self.assertLess(kinds.index("SELECT 1"), kinds.index("INSERT INTO"))
 
     def test_overlap_check_is_scoped_to_the_owner_and_to_undeleted_slots(self):
         _, database, _ = self.create(interval(timedelta(days=1)))
@@ -103,9 +107,8 @@ class CreateAvailabilityTests(unittest.TestCase):
 
 class DeleteAvailabilityTests(unittest.TestCase):
     def delete(self, raw_id, user=TEACHER, rows=None, active_bookings=False):
-        handler = make_handler()
-        handler.session_user = Mock(return_value=user)
-        database = ScriptedDatabase(rows)
+        handler = make_handler(headers=BEARER)
+        database = ScriptedDatabase(rows, user=user)
         with (patch.object(server, "connect_database", return_value=database.connection) as connect,
               patch.object(server, "has_active_bookings", return_value=active_bookings) as guard,
               patch.object(server, "utc_now", return_value=FIXED_NOW)):
@@ -113,23 +116,28 @@ class DeleteAvailabilityTests(unittest.TestCase):
         return handler, database, connect, guard
 
     def test_student_is_403_before_the_id_is_looked_at(self):
-        handler, _, connect, _ = self.delete("not-a-uuid", user=STUDENT)
+        handler, database, _, _ = self.delete("not-a-uuid", user=STUDENT)
         self.assertEqual(sent(handler, 403)["code"], "forbidden")
-        connect.assert_not_called()
+        self.assertEqual(database.domain_statements, [])
 
-    def test_malformed_ids_are_400_without_database_access(self):
+    def test_unknown_session_is_401_before_the_id_is_looked_at(self):
+        handler, database, _, _ = self.delete("not-a-uuid", user=None)
+        self.assertEqual(sent(handler, 401)["code"], "unauthorized")
+        self.assertEqual(database.domain_statements, [])
+
+    def test_malformed_ids_are_400_without_availability_access(self):
         valid = SLOT_ID
         for raw in ("", "not-a-uuid", valid.replace("-", ""), "{" + valid + "}", "urn:uuid:" + valid,
                     valid[:-1], valid + "0", " " + valid, "../" + valid):
             with self.subTest(raw=raw):
-                handler, _, connect, _ = self.delete(raw)
+                handler, database, _, _ = self.delete(raw)
                 self.assertEqual(sent(handler, 400)["code"], "invalid_input")
-                connect.assert_not_called()
+                self.assertEqual(database.domain_statements, [])
 
     def test_an_uppercase_uuid_is_accepted_and_looked_up_in_lowercase(self):
         handler, database, _, _ = self.delete(SLOT_ID.upper(), rows={"SELECT teacher_id": {"teacher_id": TEACHER["id"]}})
         sent(handler, 204)
-        self.assertEqual(database.statements[1][1], (SLOT_ID,))
+        self.assertEqual(database.ran("SELECT teacher_id")[0][1], (SLOT_ID,))
 
     def test_unknown_slot_is_404_and_changes_nothing(self):
         handler, database, _, _ = self.delete(SLOT_ID, rows={})

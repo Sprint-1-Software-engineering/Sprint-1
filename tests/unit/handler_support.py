@@ -39,14 +39,23 @@ def sent(handler, status):
     return json.loads(raw) if raw else None
 
 
+BEARER = {"Authorization": "Bearer synthetic-session-token"}
+
+
 class ScriptedDatabase:
     """A sqlite3.Connection stand-in. `answers` maps a SQL fragment to the row `fetchone` returns.
 
+    `user` is the account the session lookup (the auth_tokens query) resolves to; None means an
+    unknown or expired token. Sessions are simulated at the database seam on purpose, so the
+    tests do not depend on the name of the handler's internal session helper.
     Every executed statement is recorded in `statements` as (sql, params).
     """
 
-    def __init__(self, answers=None):
-        self.answers = answers or {}
+    SESSION = "FROM auth_tokens"
+
+    def __init__(self, answers=None, user=None):
+        self.answers = {self.SESSION: user}
+        self.answers.update(answers or {})
         self.statements = []
         self.connection = MagicMock(spec=sqlite3.Connection)
         self.connection.__enter__.return_value = self.connection
@@ -58,6 +67,11 @@ class ScriptedDatabase:
         cursor.fetchone.return_value = next(
             (row for fragment, row in self.answers.items() if fragment in sql), None)
         return cursor
+
+    @property
+    def domain_statements(self):
+        """Everything except the session lookup."""
+        return [entry for entry in self.statements if self.SESSION not in entry[0]]
 
     def ran(self, fragment):
         return [entry for entry in self.statements if fragment in entry[0]]

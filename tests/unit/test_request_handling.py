@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 from src import server
 
-from .handler_support import FIXED_NOW, STUDENT, TEACHER, ScriptedDatabase, make_handler, sent
+from .handler_support import BEARER, FIXED_NOW, STUDENT, TEACHER, ScriptedDatabase, make_handler, sent
 
 
 class ReadJsonTests(unittest.TestCase):
@@ -108,65 +108,67 @@ class SendJsonTests(unittest.TestCase):
 
 
 class SessionDecisionTests(unittest.TestCase):
-    def lookup(self, authorization, row=None):
+    """Session checks observed through GET /users/me, the public entry point to the session lookup."""
+
+    def profile_request(self, authorization, user=None):
         handler = make_handler(headers={} if authorization is None else {"Authorization": authorization})
-        database = ScriptedDatabase({"FROM auth_tokens": row})
+        database = ScriptedDatabase(user=user)
         with (patch.object(server, "connect_database", return_value=database.connection) as connect,
               patch.object(server, "utc_now", return_value=FIXED_NOW)):
-            user = handler.session_user()
-        return handler, user, database, connect
+            handler.get_current_user()
+        return handler, database, connect
 
     def test_malformed_credentials_are_401_without_touching_the_database(self):
         for header in (None, "", "Bearer", "Bearer ", "Basic abc", "Token abc", "abc"):
             with self.subTest(header=header):
-                handler, user, _, connect = self.lookup(header, row=TEACHER)
-                self.assertIsNone(user)
+                handler, _, connect = self.profile_request(header, user=TEACHER)
                 self.assertEqual(sent(handler, 401)["code"], "unauthorized")
                 connect.assert_not_called()
 
     def test_scheme_is_case_insensitive_and_the_token_is_passed_unchanged(self):
-        handler, user, database, _ = self.lookup("bEaReR Opaque-Token_1", row=TEACHER)
-        self.assertEqual(user, TEACHER)
-        handler.send_response.assert_not_called()
+        handler, database, _ = self.profile_request("bEaReR Opaque-Token_1", user=TEACHER)
+        self.assertEqual(sent(handler, 200), TEACHER)
         self.assertEqual(database.statements[0][1][0], "Opaque-Token_1")
 
     def test_expiry_is_compared_with_the_server_clock_and_is_exclusive(self):
         # AC-02.3: the session is invalid at its expiry time, so only expires_at > now may match.
-        _, _, database, _ = self.lookup("Bearer t", row=TEACHER)
+        _, database, _ = self.profile_request("Bearer t", user=TEACHER)
         sql, params = database.statements[0]
         self.assertIn("auth_tokens.expires_at > ?", sql)
         self.assertEqual(params, ("t", FIXED_NOW.isoformat()))
 
     def test_unknown_or_expired_token_is_401_with_the_same_code(self):
-        handler, user, _, _ = self.lookup("Bearer unknown", row=None)
-        self.assertIsNone(user)
+        handler, _, _ = self.profile_request("Bearer unknown", user=None)
         self.assertEqual(sent(handler, 401)["code"], "unauthorized")
 
     def test_session_query_selects_only_public_profile_columns(self):
-        _, _, database, _ = self.lookup("Bearer t", row=TEACHER)
+        _, database, _ = self.profile_request("Bearer t", user=TEACHER)
         sql = database.statements[0][0]
         self.assertIn("SELECT users.id, users.name, users.email, users.role", sql)
         self.assertNotIn("password_hash", sql)
 
 
 class AvailabilityRoleTests(unittest.TestCase):
+    def teacher_id_for(self, user):
+        handler = make_handler(headers=BEARER)
+        database = ScriptedDatabase(user=user)
+        with patch.object(server, "connect_database", return_value=database.connection):
+            return handler, handler.availability_teacher()
+
     def test_teacher_session_yields_the_teacher_id(self):
-        handler = make_handler()
-        handler.session_user = Mock(return_value=TEACHER)
-        self.assertEqual(handler.availability_teacher(), TEACHER["id"])
+        handler, teacher_id = self.teacher_id_for(TEACHER)
+        self.assertEqual(teacher_id, TEACHER["id"])
         handler.send_response.assert_not_called()
 
     def test_student_session_is_403_forbidden(self):
-        handler = make_handler()
-        handler.session_user = Mock(return_value=STUDENT)
-        self.assertIsNone(handler.availability_teacher())
+        handler, teacher_id = self.teacher_id_for(STUDENT)
+        self.assertIsNone(teacher_id)
         self.assertEqual(sent(handler, 403)["code"], "forbidden")
 
-    def test_missing_session_stops_without_a_second_response(self):
-        handler = make_handler()
-        handler.session_user = Mock(return_value=None)
-        self.assertIsNone(handler.availability_teacher())
-        handler.send_response.assert_not_called()
+    def test_unknown_session_is_a_single_401(self):
+        handler, teacher_id = self.teacher_id_for(None)
+        self.assertIsNone(teacher_id)
+        self.assertEqual(sent(handler, 401)["code"], "unauthorized")
 
 
 if __name__ == "__main__":
