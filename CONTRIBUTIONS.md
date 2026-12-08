@@ -26,6 +26,12 @@ Technical proposals for [Issue #75](https://github.com/Sprint-1-Software-enginee
 
 Validation on Python 3.14.5: `python -m unittest discover -s tests -v` passed (42 tests, no expected failures). These are local HTTP-handler tests with a temporary SQLite database; no browser or deployed-server test was run. Tracking: [Issue #71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71), [Issue #74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74).
 
+### Sprint 3 - Student dashboard pages and preferences
+
+Split the student overview navigation into dedicated Courses, Schedule, Announcements and Documents pages. Added an account popover with profile information and settings, browser-persisted dark mode and notification preferences, and persisted announcement read status that clears unread indicators after the announcements page is viewed. No GitHub issue was provided for this request.
+
+Validation on the PR branch: `python -m unittest discover -s tests -v` passed (143 tests); `python scripts/check_submission.py`, `python scripts/check_sprint2.py`, `node --check src/script.js`, and `git diff --check` passed. Browser checks verified profile/settings, dark-mode persistence, and announcement indicators clearing after viewing. Evidence: [PR #107](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/107). Peer review remains pending.
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.
