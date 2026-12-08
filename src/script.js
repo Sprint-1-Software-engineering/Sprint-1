@@ -11,7 +11,9 @@ const ANNOUNCEMENTS_REVIEWED_STORAGE_KEY = "tutorbridge_announcements_reviewed";
 const isDashboardPage = document.body.classList.contains("body");
 const darkModeEnabled = isDashboardPage && localStorage.getItem(DARK_MODE_STORAGE_KEY) === "true";
 if (isDashboardPage) document.body.classList.toggle("dark-mode", darkModeEnabled);
-const isAnnouncementsPage = isDashboardPage && window.location.pathname.endsWith("/announcements.html");
+const isAnnouncementsPage = isDashboardPage
+  && (window.location.pathname.endsWith("/announcements.html")
+    || window.location.pathname.endsWith("/teacher_announcements.html"));
 if (isAnnouncementsPage) localStorage.setItem(ANNOUNCEMENTS_REVIEWED_STORAGE_KEY, "true");
 const announcementsReviewed = isDashboardPage
   && localStorage.getItem(ANNOUNCEMENTS_REVIEWED_STORAGE_KEY) === "true";
@@ -46,6 +48,7 @@ function setError(input, messageElement, message) {
 if (loginForm) {
   const emailInput = document.getElementById("email");
   const passwordInput = document.getElementById("password");
+  const loginRoleError = document.getElementById("loginRoleError");
 
   loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -74,6 +77,10 @@ if (loginForm) {
       setError(passwordInput, passwordError, "");
     }
 
+    const selectedRole = loginForm.querySelector('input[name="loginRole"]:checked');
+    loginRoleError.textContent = selectedRole ? "" : "Giriş türünü seçin.";
+    if (!selectedRole) isValid = false;
+
     if (isValid) {
       const submitButton = loginForm.querySelector(".submit-button");
       submitButton.querySelector("span").textContent = "Giriş yapılıyor...";
@@ -87,9 +94,27 @@ if (loginForm) {
         .then(async (response) => {
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || "Giriş yapılamadı.");
-          localStorage.setItem("tutorbridge_access_token", data.accessToken);
+
+          const accessToken = data.accessToken;
+          localStorage.setItem("tutorbridge_access_token", accessToken);
+          const profileResponse = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
+            headers: { Authorization: `Bearer ${accessToken}` }
+          });
+          const profile = await profileResponse.json();
+          if (!profileResponse.ok) {
+            throw new Error(profile.message || "Kullanıcı bilgisi alınamadı.");
+          }
+          if (profile.role !== selectedRole.value) {
+            localStorage.removeItem("tutorbridge_access_token");
+            throw new Error(selectedRole.value === "teacher"
+              ? "Bu hesap öğretmen hesabı değil."
+              : "Bu hesap öğrenci hesabı değil.");
+          }
+
           submitButton.querySelector("span").textContent = "Yönlendiriliyorsunuz...";
-          window.location.href = "main_page.html";
+          window.location.href = selectedRole.value === "teacher"
+            ? "teacher_main_page.html"
+            : "student_main_page.html";
         })
         .catch((error) => {
           submitButton.disabled = false;
@@ -105,6 +130,12 @@ if (loginForm) {
         ? document.getElementById("emailError")
         : document.getElementById("passwordError");
       setError(input, messageElement, "");
+    });
+  });
+
+  loginForm.querySelectorAll('input[name="loginRole"]').forEach((input) => {
+    input.addEventListener("change", () => {
+      loginRoleError.textContent = "";
     });
   });
 }

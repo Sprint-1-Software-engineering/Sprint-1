@@ -93,6 +93,26 @@
             </div>
             <p class="error" id="passwordError"></p>
           </div>
+          <fieldset class="role-field">
+            <legend>Giriş türü</legend>
+            <div class="role-options">
+              <label class="role-option">
+                <input type="radio" name="loginRole" value="teacher" required>
+                <span>
+                  <strong>Öğretmen</strong>
+                  <small>Öğrenci ve dersleri yönetirim</small>
+                </span>
+              </label>
+              <label class="role-option">
+                <input type="radio" name="loginRole" value="student" required>
+                <span>
+                  <strong>Öğrenci</strong>
+                  <small>Derslere ve ödevlere katılırım</small>
+                </span>
+              </label>
+            </div>
+            <p class="error" id="loginRoleError"></p>
+          </fieldset>
 
           <label class="remember">
             <input type="checkbox" name="remember">
