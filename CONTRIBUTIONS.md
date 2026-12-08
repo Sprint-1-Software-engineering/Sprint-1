@@ -26,6 +26,12 @@ Technical proposals for [Issue #75](https://github.com/Sprint-1-Software-enginee
 
 Validation on Python 3.14.5: `python -m unittest discover -s tests -v` passed (42 tests, no expected failures). These are local HTTP-handler tests with a temporary SQLite database; no browser or deployed-server test was run. Tracking: [Issue #71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71), [Issue #74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74).
 
+### Sprint 3 - Availability listing handover
+
+Implemented and locally tested `GET /availability` for [T-07 / Issue #35](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/35) on `feature/35-availability-list-mehmet`. This work is mine; Arda's prior work is not reassigned or attributed to me. GitHub still lists Arda as the Issue assignee. The implementation uses stored roles and the existing #95 relationship schema, validates offset-aware filters, excludes past/deleted slots and approved overlaps, preserves pending and adjacent slots, sorts and caps results, and reports a missing booking schema explicitly. It does not duplicate #33's connection-list API or claim work from Toprak's #95. Added API/unit regressions, the [availability handover and evidence matrix](docs/sprint-3/Availability-Listing.md), and the OpenAPI dependency response.
+
+The focused availability suites passed locally (14 combined tests; 4 unit tests). The relationship schema from merged [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95) is available in `develop`; the booking schema remains part of open [PR #104](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/104). The list endpoint returns 503 until that schema is integrated. Full #35 acceptance, UI, review, CI, browser testing, and coverage remain pending.
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.

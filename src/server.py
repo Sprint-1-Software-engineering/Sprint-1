@@ -10,7 +10,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 ROOT = Path(__file__).resolve().parent
@@ -29,19 +29,40 @@ def parse_availability_interval(data):
     """Validate the request and return aware UTC endpoints."""
     if not isinstance(data, dict) or data.keys() != {"startTime", "endTime"}:
         raise ValueError("Supply only startTime and endTime.")
-    times = []
-    for field in ("startTime", "endTime"):
-        value = data[field]
-        if not isinstance(value, str) or not API_DATETIME.fullmatch(value):
-            raise ValueError(f"{field} must be a date-time with a timezone.")
-        try:
-            times.append(datetime.fromisoformat(value.upper().replace("Z", "+00:00")).astimezone(timezone.utc))
-        except (ValueError, OverflowError):
-            raise ValueError(f"{field} is not a valid date-time.") from None
-    start, end = times
+    start = parse_api_datetime(data["startTime"], "startTime")
+    end = parse_api_datetime(data["endTime"], "endTime")
     if end <= start:
         raise ValueError("endTime must be after startTime.")
     return start, end
+
+
+def parse_api_datetime(value, field):
+    if not isinstance(value, str) or not API_DATETIME.fullmatch(value):
+        raise ValueError(f"{field} must be a date-time with a timezone.")
+    try:
+        return datetime.fromisoformat(value.upper().replace("Z", "+00:00")).astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        raise ValueError(f"{field} is not a valid date-time.") from None
+
+
+def parse_availability_filters(query):
+    try:
+        filters = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+    except ValueError:
+        raise ValueError("Invalid availability filters.") from None
+    if (set(filters) - {"teacherId", "from", "to"}
+            or any(len(values) != 1 for values in filters.values())
+            or "teacherId" not in filters):
+        raise ValueError("Supply one teacherId and optional from/to filters.")
+    try:
+        teacher_id = str(uuid.UUID(filters["teacherId"][0]))
+    except ValueError:
+        raise ValueError("teacherId must be a UUID.") from None
+    start = parse_api_datetime(filters["from"][0], "from") if "from" in filters else None
+    end = parse_api_datetime(filters["to"][0], "to") if "to" in filters else None
+    if start is not None and end is not None and start >= end:
+        raise ValueError("from must be earlier than to.")
+    return teacher_id, start, end
 
 
 def utc_storage(value):
@@ -134,8 +155,12 @@ def has_active_bookings(database, slot_id):
 
 class TutorBridgeHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if urlparse(self.path).path == "/api/v1/users/me":
+        parsed_url = urlparse(self.path)
+        if parsed_url.path == "/api/v1/users/me":
             self.get_current_user()
+            return
+        if parsed_url.path == "/api/v1/availability":
+            self.list_availability(parsed_url.query)
             return
         super().do_GET()
 
@@ -188,6 +213,92 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         user = self.session_user()
         if user is not None:
             self.send_json(200, dict(user))
+
+    def list_availability(self, query):
+        user = self.session_user()
+        if user is None:
+            return
+        try:
+            teacher_id, start, end = parse_availability_filters(query)
+        except ValueError as error:
+            self.send_json(400, {"code": "invalid_input", "message": str(error)})
+            return
+
+        with closing(connect_database()) as database:
+            teacher = database.execute(
+                "SELECT id FROM users WHERE id = ? AND role = 'teacher'", (teacher_id,)
+            ).fetchone()
+            if teacher is None:
+                self.send_json(404, {"code": "not_found", "message": "Teacher not found."})
+                return
+
+            if user["role"] == "teacher":
+                if user["id"] != teacher_id:
+                    self.send_json(403, {"code": "forbidden", "message": "You may only view your own availability."})
+                    return
+            else:
+                relationships_exist = database.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'relationships'"
+                ).fetchone()
+                if relationships_exist is None:
+                    self.send_json(503, {
+                        "code": "dependency_unavailable",
+                        "message": "The connection schema is not installed.",
+                    })
+                    return
+                connected = database.execute(
+                    "SELECT 1 FROM relationships WHERE teacher_id = ? AND student_id = ?",
+                    (teacher_id, user["id"]),
+                ).fetchone()
+                if connected is None:
+                    self.send_json(403, {"code": "forbidden", "message": "You are not connected to this teacher."})
+                    return
+
+            bookings_exist = database.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bookings'"
+            ).fetchone()
+            if bookings_exist is None:
+                self.send_json(503, {
+                    "code": "dependency_unavailable",
+                    "message": "The booking schema is not installed.",
+                })
+                return
+
+            conditions = [
+                "a.teacher_id = ?",
+                "a.deleted_at IS NULL",
+                "a.start_time > ?",
+            ]
+            parameters = [teacher_id, utc_storage(utc_now())]
+            if start is not None:
+                conditions.append("a.end_time > ?")
+                parameters.append(utc_storage(start))
+            if end is not None:
+                conditions.append("a.start_time < ?")
+                parameters.append(utc_storage(end))
+            conditions.append(
+                """
+                NOT EXISTS (
+                    SELECT 1 FROM bookings b
+                    WHERE b.teacher_id = a.teacher_id
+                      AND b.status = 'approved'
+                      AND b.start_time < a.end_time
+                      AND b.end_time > a.start_time
+                )
+                """
+            )
+            slots = database.execute(
+                f"""
+                SELECT a.id, a.teacher_id AS teacherId,
+                       a.start_time AS startTime, a.end_time AS endTime
+                FROM availability a
+                WHERE {" AND ".join(conditions)}
+                ORDER BY a.start_time, a.id
+                LIMIT 200
+                """,
+                parameters,
+            ).fetchall()
+        self.send_json(200, {"items": [dict(slot) for slot in slots]})
 
     def availability_teacher(self):
         user = self.session_user()

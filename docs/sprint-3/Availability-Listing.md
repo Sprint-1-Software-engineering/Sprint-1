@@ -1,0 +1,41 @@
+# Sprint 3 - Availability listing
+
+## Design and scope
+
+`GET /api/v1/availability` requires a UUID `teacherId`; optional `from` and `to`
+values must include timezone offsets. The server authenticates from the bearer token,
+checks the requested teacher in the database, and authorizes only that teacher or a
+student connected through `relationships`. Client-supplied roles or identities do not
+grant access.
+
+The query returns only live slots whose start is after the UTC server time. Optional
+date bounds use the half-open overlap rule (`endTime > from`, `startTime < to`).
+Approved bookings hide overlapping slots; pending bookings do not. Results are ordered
+by `startTime` and ID and capped at 200. Invalid or missing filters return 400, an
+unknown teacher returns 404, and unauthorized users receive 403. If the connection or
+booking schema is not installed, the endpoint returns 503 rather than claiming an
+incomplete list is valid.
+
+## Requirement-to-evidence traceability
+
+| Requirement | Issue | API | PR | Verification and current status |
+| --- | --- | --- | --- | --- |
+| FR-07; BR-04, BR-05, BR-06, BR-07, BR-10 | [US-07 / #21](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/21); [T-07 / #35](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/35) | `GET /availability` | Not opened; local branch `feature/35-availability-list-mehmet` | `test_availability_api.py` covers roles, connection ownership, future/deleted slots, approved versus pending bookings, adjacent intervals, filters, empty results and the 200-item cap. `test_availability.py` covers UUID and date-filter parsing. Local tests pass; review, CI and integration remain pending. |
+
+The local API tests use temporary SQLite fixtures matching the `relationships` table
+from [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95),
+which is merged in `develop`, and the booking schema from the separate,
+still-open [PR #104](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/104).
+This endpoint reuses those schemas and does not reimplement connection-list or booking
+APIs. Until the booking schema is integrated, it returns 503 rather than claiming an
+incomplete list is valid. [PR #98](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/98)
+is merged and provides the availability table and create/remove behavior.
+
+## Checks run
+
+- `python -m unittest discover -s tests -p 'test_availability*.py' -v` — passed, 14 tests.
+- `python -m unittest discover -s tests/unit -t tests -p test_availability.py -v` — passed, 4 tests.
+- CI, browser checks and coverage measurement were not run.
+
+This is Mehmet Ali Demircioğlu's API contribution for #35, not a claim that Arda's
+earlier work was authored by Mehmet. GitHub's #35 assignee has not been changed.
