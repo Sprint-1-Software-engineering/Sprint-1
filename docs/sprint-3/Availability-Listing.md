@@ -20,7 +20,7 @@ incomplete list is valid.
 
 | Requirement | Issue | API | PR | Verification and current status |
 | --- | --- | --- | --- | --- |
-| FR-07; BR-04, BR-05, BR-06, BR-07, BR-10 | [US-07 / #21](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/21); [T-07 / #35](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/35) | `GET /availability` | Not opened; local branch `feature/35-availability-list-mehmet` | `test_availability_api.py` covers roles, connection ownership, future/deleted slots, approved versus pending bookings, adjacent intervals, filters, empty results and the 200-item cap. `test_availability.py` covers UUID and date-filter parsing. Local tests pass; review, CI and integration remain pending. |
+| FR-07; BR-04, BR-05, BR-06, BR-07, BR-10 | [US-07 / #21](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/21); [T-07 / #35](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/35) | `GET /availability` | [Draft PR #106](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/106) | `test_availability_api.py` covers roles, connection ownership, future/deleted slots, approved versus pending bookings, adjacent intervals, filters, empty results and the 200-item cap. `test_availability.py` covers UUID and date-filter parsing. Local checks pass; review and CI are pending. Integration awaits the booking schema in PR #104. |
 
 The local API tests use temporary SQLite fixtures matching the `relationships` table
 from [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95),
