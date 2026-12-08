@@ -282,56 +282,92 @@ class AuthQualityTests(unittest.TestCase):
         )
 
         status, body = self.login(email.upper())
-        self.assertEqual(status, 200)
-        self.assertIn("accessToken", body)
+        self.assertEqual(status, 429)
+        self.assertEqual(body["code"], "too_many_attempts")
 
         status, body = self.login(email, password="wrong-password-123")
-        self.assertEqual(status, 401)
-        self.assertEqual(body["code"], "unauthorized")
+        self.assertEqual(status, 429)
+        self.assertEqual(body["code"], "too_many_attempts")
 
         clock.advance(minutes=15)
         status, body = self.login("missing@example.test", password="wrong-password-123")
         self.assertEqual(status, 401)
         self.assertEqual(body["code"], "unauthorized")
+        status, body = self.login(email)
+        self.assertEqual(status, 200)
+        self.assertIn("accessToken", body)
 
-    def test_identifier_throttle_expires_at_fixed_cooldown_boundary(self):
+    def test_pair_throttle_expires_at_fixed_cooldown_boundary(self):
         clock = FakeClock()
         limiter = server.LoginAttemptLimiter(clock=clock)
         for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT):
             self.assertIsNone(limiter.record_failure("person@example.test", "192.0.2.1"))
 
-        self.assertEqual(limiter.record_failure("person@example.test", "192.0.2.1"), 900)
+        self.assertEqual(limiter.retry_after("person@example.test", "192.0.2.1"), 900)
         clock.advance(seconds=899)
-        self.assertEqual(limiter.record_failure("person@example.test", "192.0.2.1"), 1)
+        self.assertEqual(limiter.retry_after("person@example.test", "192.0.2.1"), 1)
         clock.advance(seconds=1)
-        self.assertIsNone(limiter.record_failure("person@example.test", "192.0.2.1"))
+        self.assertIsNone(limiter.retry_after("person@example.test", "192.0.2.1"))
 
-    def test_ip_throttle_is_not_cleared_by_success_and_expires(self):
+    def test_success_before_cooldown_resets_only_that_pair(self):
+        clock = FakeClock()
+        limiter = server.LoginAttemptLimiter(clock=clock)
+        identifier = "person@example.test"
+        ip_address = "192.0.2.1"
+        for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT - 1):
+            self.assertIsNone(limiter.record_failure(identifier, ip_address))
+
+        limiter.record_success(identifier, ip_address)
+        for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT - 1):
+            self.assertIsNone(limiter.record_failure(identifier, ip_address))
+        self.assertIsNone(limiter.retry_after(identifier, ip_address))
+        self.assertIsNone(limiter.retry_after(identifier, "192.0.2.2"))
+
+        self.assertIsNone(limiter.record_failure(identifier, ip_address))
+        self.assertEqual(limiter.retry_after(identifier, ip_address), 900)
+
+    def test_same_ip_does_not_throttle_a_different_account(self):
         clock = FakeClock()
         limiter = server.LoginAttemptLimiter(clock=clock)
         ip_address = "192.0.2.2"
-        for attempt in range(server.LOGIN_IP_FAILURE_LIMIT):
+        for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT):
             self.assertIsNone(
-                limiter.record_failure(f"person{attempt}@example.test", ip_address)
+                limiter.record_failure("person@example.test", ip_address)
             )
 
-        self.assertEqual(limiter.record_failure("next@example.test", ip_address), 900)
-        limiter.record_success("next@example.test")
-        self.assertEqual(limiter.ip_retry_after(ip_address), 900)
-        clock.advance(seconds=899)
-        self.assertEqual(limiter.ip_retry_after(ip_address), 1)
-        clock.advance(seconds=1)
-        self.assertIsNone(limiter.ip_retry_after(ip_address))
+        self.assertEqual(limiter.retry_after("person@example.test", ip_address), 900)
+        self.assertIsNone(limiter.retry_after("next@example.test", ip_address))
+        for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT):
+            self.assertIsNone(limiter.record_failure("next@example.test", ip_address))
+        self.assertEqual(limiter.retry_after("next@example.test", ip_address), 900)
+        self.assertEqual(limiter.retry_after("person@example.test", ip_address), 900)
 
-    def test_ip_throttle_returns_429_even_for_valid_credentials(self):
+    def test_same_ip_different_account_can_still_log_in(self):
+        clock = FakeClock()
+        server.LOGIN_ATTEMPT_LIMITER = server.LoginAttemptLimiter(clock=clock)
+        blocked_email = self.email()
+        allowed_email = self.email()
+        self.assertEqual(self.register(email=blocked_email)[0], 201)
+        self.assertEqual(self.register(email=allowed_email)[0], 201)
+        for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT):
+            self.login(blocked_email, password="wrong-password-123")
+
+        status, body, headers = self.request_with_headers(
+            "POST",
+            "/api/v1/auth/login",
+            {"email": allowed_email, "password": PASSWORD},
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("accessToken", body)
+        self.assertNotIn("retry-after", headers)
+
+    def test_active_pair_throttle_returns_429_even_for_valid_credentials(self):
         clock = FakeClock()
         server.LOGIN_ATTEMPT_LIMITER = server.LoginAttemptLimiter(clock=clock)
         email = self.email()
         self.assertEqual(self.register(email=email)[0], 201)
-        for attempt in range(server.LOGIN_IP_FAILURE_LIMIT):
-            server.LOGIN_ATTEMPT_LIMITER.record_failure(
-                f"person{attempt}@example.test", "127.0.0.1"
-            )
+        for _ in range(server.LOGIN_IDENTIFIER_FAILURE_LIMIT):
+            self.login(email, password="wrong-password-123")
 
         status, body, headers = self.request_with_headers(
             "POST",
@@ -342,6 +378,14 @@ class AuthQualityTests(unittest.TestCase):
         self.assertEqual(body["code"], "too_many_attempts")
         self.assertEqual(set(body), {"code", "message"})
         self.assertEqual(headers["retry-after"], "900")
+        clock.advance(seconds=900)
+        status, body, _ = self.request_with_headers(
+            "POST",
+            "/api/v1/auth/login",
+            {"email": email, "password": PASSWORD},
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("accessToken", body)
 
     def test_l05_l08_login_input_validation(self):
         email = self.email()

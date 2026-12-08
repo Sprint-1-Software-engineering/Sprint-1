@@ -23,7 +23,6 @@ EMAIL_DOMAIN_PATTERN = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_THROTTLE_DURATION = timedelta(minutes=15)
 LOGIN_IDENTIFIER_FAILURE_LIMIT = 5
-LOGIN_IP_FAILURE_LIMIT = 20
 
 API_DATETIME = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
@@ -132,10 +131,8 @@ class LoginAttemptLimiter:
     def __init__(self, clock=utc_now):
         self._clock = clock
         self._lock = threading.Lock()
-        self._identifier_failures = {}
-        self._ip_failures = {}
-        self._identifier_blocked_until = {}
-        self._ip_blocked_until = {}
+        self._pair_failures = {}
+        self._pair_blocked_until = {}
         self._next_cleanup = clock() + timedelta(minutes=1)
 
     @staticmethod
@@ -168,62 +165,42 @@ class LoginAttemptLimiter:
             return
 
         cutoff = now - LOGIN_FAILURE_WINDOW
-        for failures in (self._identifier_failures, self._ip_failures):
-            for key in tuple(failures):
-                self._active_failures(failures, key, cutoff)
-        for blocked_until in (self._identifier_blocked_until, self._ip_blocked_until):
-            for key in tuple(blocked_until):
-                self._active_block(blocked_until, key, now)
+        for key in tuple(self._pair_failures):
+            self._active_failures(self._pair_failures, key, cutoff)
+        for key in tuple(self._pair_blocked_until):
+            self._active_block(self._pair_blocked_until, key, now)
         self._next_cleanup = now + timedelta(minutes=1)
 
-    def ip_retry_after(self, ip_address):
+    def retry_after(self, identifier, ip_address):
+        key = (identifier, ip_address)
         with self._lock:
             now = self._clock()
             self._cleanup(now)
-            until = self._active_block(self._ip_blocked_until, ip_address, now)
+            until = self._active_block(self._pair_blocked_until, key, now)
             return self._retry_after(until, now) if until is not None else None
 
     def record_failure(self, identifier, ip_address):
+        key = (identifier, ip_address)
         with self._lock:
             now = self._clock()
             self._cleanup(now)
-            ip_until = self._active_block(self._ip_blocked_until, ip_address, now)
-            if ip_until is not None:
-                return self._retry_after(ip_until, now)
+            until = self._active_block(self._pair_blocked_until, key, now)
+            if until is not None:
+                return self._retry_after(until, now)
 
             cutoff = now - LOGIN_FAILURE_WINDOW
-            ip_failures = self._active_failures(self._ip_failures, ip_address, cutoff)
-            ip_failures.append(now)
-            self._ip_failures[ip_address] = ip_failures
-            if len(ip_failures) >= LOGIN_IP_FAILURE_LIMIT:
-                ip_until = now + LOGIN_THROTTLE_DURATION
-                self._ip_blocked_until[ip_address] = ip_until
+            failures = self._active_failures(self._pair_failures, key, cutoff)
+            failures.append(now)
+            self._pair_failures[key] = failures
+            if len(failures) >= LOGIN_IDENTIFIER_FAILURE_LIMIT:
+                self._pair_blocked_until[key] = now + LOGIN_THROTTLE_DURATION
+            return None
 
-            identifier_until = self._active_block(
-                self._identifier_blocked_until, identifier, now
-            )
-            identifier_was_blocked = identifier_until is not None
-            if identifier_until is None:
-                identifier_failures = self._active_failures(
-                    self._identifier_failures, identifier, cutoff
-                )
-                identifier_failures.append(now)
-                self._identifier_failures[identifier] = identifier_failures
-                if len(identifier_failures) >= LOGIN_IDENTIFIER_FAILURE_LIMIT:
-                    identifier_until = now + LOGIN_THROTTLE_DURATION
-                    self._identifier_blocked_until[identifier] = identifier_until
-
-            if not identifier_was_blocked:
-                return None
-            active_blocks = [identifier_until]
-            if ip_until is not None:
-                active_blocks.append(ip_until)
-            return max(self._retry_after(until, now) for until in active_blocks)
-
-    def record_success(self, identifier):
+    def record_success(self, identifier, ip_address):
+        key = (identifier, ip_address)
         with self._lock:
-            self._identifier_failures.pop(identifier, None)
-            self._identifier_blocked_until.pop(identifier, None)
+            self._pair_failures.pop(key, None)
+            self._pair_blocked_until.pop(key, None)
 
 
 LOGIN_ATTEMPT_LIMITER = LoginAttemptLimiter()
@@ -517,7 +494,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             return
         email = email.strip().lower()
         ip_address = self.client_address[0]
-        retry_after = LOGIN_ATTEMPT_LIMITER.ip_retry_after(ip_address)
+        retry_after = LOGIN_ATTEMPT_LIMITER.retry_after(email, ip_address)
         if retry_after is not None:
             self.send_login_error(retry_after)
             return
@@ -546,7 +523,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 (access_token, user["id"], expires_at.isoformat()),
             )
 
-        LOGIN_ATTEMPT_LIMITER.record_success(email)
+        LOGIN_ATTEMPT_LIMITER.record_success(email, ip_address)
         self.send_json(
             200,
             {
