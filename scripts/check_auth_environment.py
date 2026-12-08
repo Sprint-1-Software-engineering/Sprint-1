@@ -7,6 +7,7 @@ import argparse
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import platform
 import shutil
@@ -70,13 +71,16 @@ def main():
                 return response.code, json.loads(body) if "application/json" in content else None
 
         def start(log):
+            # Redirected output on Windows can default to a legacy code page.
+            environment = dict(os.environ, PYTHONIOENCODING="utf-8")
             child = subprocess.Popen([sys.executable, "src/server.py"], cwd=root,
-                                     stdout=log, stderr=log)
+                                     stdout=log, stderr=log, env=environment)
             try:
                 deadline = time.monotonic() + 10
                 while time.monotonic() < deadline:
                     if child.poll() is not None:
-                        raise RuntimeError("server exited during startup")
+                        startup_log = (root / "server.log").read_text(encoding="utf-8", errors="replace")
+                        raise RuntimeError(f"server exited during startup ({child.returncode}):\n{startup_log.strip()}")
                     try:
                         if request("/login.html")[0] == 200:
                             return child
