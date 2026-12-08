@@ -1,7 +1,8 @@
 # Booking API integration
 
 This backend work implements lesson requests, teacher decisions and the participant-
-scoped booking list. Requests/list ([#23](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/23),
+scoped booking list in the combined develop-targeted [PR #104](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/104).
+Requests/list ([#23](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/23),
 [#37](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/37),
 [#25](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/25)) and teacher
 decisions ([#24](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/24),
