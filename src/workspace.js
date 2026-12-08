@@ -195,16 +195,31 @@ async function loadCalendar(data) {
   const status = find("calendar").querySelector('[role="status"]');
   for (const item of items) {
     const row = element("li", time(item.startTime) + " → " + time(item.endTime) + " · " + item.status + " ");
+    const actions = [];
     const change = (next) => async () => {
-      await api("/bookings/" + encodeURIComponent(item.id) + "/status", "PATCH", { status: next });
-      status.textContent = await loadCalendar(new FormData(find("calendar")));
+      for (const action of actions) action.disabled = true;
+      try {
+        await api("/bookings/" + encodeURIComponent(item.id) + "/status", "PATCH", { status: next });
+      } catch (error) {
+        for (const action of actions) action.disabled = false;
+        throw error;
+      }
+      row.remove();
+      const message = "Booking " + next + ".";
+      try {
+        const result = await loadCalendar(new FormData(find("calendar")));
+        if (result) status.textContent = message + " " + result;
+      } catch {
+        status.textContent = message + " Select Apply filters to reload the calendar.";
+      }
     };
     if (item.status === "pending" && profile.role === "teacher") {
-      row.append(button("Approve", change("approved"), status), button("Reject", change("rejected"), status));
+      actions.push(button("Approve", change("approved"), status), button("Reject", change("rejected"), status));
     }
     if (["pending", "approved"].includes(item.status) && new Date(item.startTime) > new Date()) {
-      row.append(button("Cancel booking", change("cancelled"), status));
+      actions.push(button("Cancel booking", change("cancelled"), status));
     }
+    row.append(...actions);
     target.append(row);
   }
   return items.length ? "Lessons loaded." : "No lessons match these filters.";
@@ -248,7 +263,8 @@ bindForm("slots", async (data) => {
       status.textContent = "Slot removed.";
     } : async () => {
       await api("/bookings", "POST", { availabilityId: slot.id });
-      status.textContent = "Lesson requested.";
+      row.remove();
+      status.textContent = "Lesson requested. Select Apply filters to see it in your calendar.";
     };
     row.append(button(teacher ? "Remove slot" : "Request lesson", action, status));
     output.append(row);
