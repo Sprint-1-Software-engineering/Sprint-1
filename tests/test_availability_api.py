@@ -49,13 +49,6 @@ class AvailabilityApiTests(unittest.TestCase):
                     (user_id, user_id, f"{user_id}@example.test", role),
                 )
                 db.execute("INSERT INTO auth_tokens VALUES (?, ?, '2035-01-02T00:00:00+00:00')", (user_id, user_id))
-            db.execute("""
-                CREATE TABLE relationships (
-                    teacher_id TEXT NOT NULL,
-                    student_id TEXT NOT NULL,
-                    PRIMARY KEY (teacher_id, student_id)
-                )
-            """)
             db.execute(
                 "INSERT INTO relationships (teacher_id, student_id) VALUES (?, ?)",
                 (cls.list_teacher_id, cls.connected_student_id),

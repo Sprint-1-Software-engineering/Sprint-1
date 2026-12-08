@@ -33,9 +33,12 @@ is merged and provides the availability table and create/remove behavior.
 
 ## Checks run
 
-- `python -m unittest discover -s tests -p 'test_availability*.py' -v` — passed, 14 tests.
-- `python -m unittest discover -s tests/unit -t tests -p test_availability.py -v` — passed, 4 tests.
-- CI, browser checks and coverage measurement were not run.
+- `python -m unittest discover -s tests -p 'test_availability*.py' -v` — passed, 43 tests after syncing with current `develop`.
+- `python -m unittest discover -s tests/unit -t tests -p 'test_availability*.py' -v` — passed, 33 tests after syncing with current `develop`.
+- `python -m unittest discover -s tests -v` — passed, 150 tests.
+- `python scripts/check_submission.py` and `python scripts/check_sprint2.py` — passed.
+- `git diff --check` — passed.
+- CI, browser checks and coverage measurement have not been run on this branch yet.
 
 This is Mehmet Ali Demircioğlu's API contribution for #35, not a claim that Arda's
 earlier work was authored by Mehmet. GitHub's #35 assignee has not been changed.
