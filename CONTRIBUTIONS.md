@@ -52,6 +52,41 @@ Refreshed integrated run instructions and release evidence under [Issue #83](htt
 
 Under [Issue #89](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/89), reproduced a local connection reset in the eight-client registration race and increased only the temporary QA server's accept backlog from five to 32. The application and all outcome assertions are unchanged. Three isolated race repeats, the 23-test QA suite and all 42 tests passed after correction. Updated final access verification: Figma source/launcher opened unsigned-in; evaluator Read invitations sent with Toprak's explicit authorization, acceptance pending. The new correction requires independent review before release.
 
+### Sprint 3 - Invitations and initial delivery plan
+
+Implemented teacher-created, email-bound invitations, atomic single-use acceptance and role-scoped
+connection lists. Shared registration/invitation email validation and added SQLite schema tables.
+Prepared the December 14 delivery plan from the Teams announcement and semester specification.
+Added 11 HTTP/SQLite integration tests and two validation unit tests; the full local suite passed
+55 tests on macOS / Python 3.14.5. UI integration and measured unit coverage remain pending.
+
+Evidence: [task #31](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/31),
+[task #32](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/32),
+[implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/242c47a),
+[PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95).
+Status: open for peer review; not yet merged into develop. This work is credited to Toprak.
+
+Follow-up: independently reviewed Berke's [PR #98](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/98)
+with 49 passing local tests, approved its final head and merged it. Integrated develop into
+PR #95, resolved shared session/routing/schema conflicts while retaining Berke's authored
+history, and extended the HTTP journey to exercise invitations and availability together.
+The combined suite passed 62 tests. This is integration/review work, not authorship of
+Berke's availability feature; unit coverage is still below the Sprint 3 target.
+
+On 2 December, explicitly closed auth database handles after transaction completion and
+added two isolated lifecycle tests following Kemal's Windows integration-cleanup report.
+The local suite passed 64 tests; Windows re-verification remains pending. The change is
+part of PR #95 and preserves the transaction and authentication rules.
+
+On 8 December added 12 isolated invitation/connection decision tests, retained the earlier
+session helper name as a compatibility guard, and made auth lifecycle test doubles ready
+for the login limiter. The own-branch suite passed 76 tests. Reviewed #91/#92/#94/#101 and
+recorded the scoped-login product decision and remaining owner actions in the
+[delivery audit](docs/sprint-3/Delivery-Audit-2026-12-08.md). The 163-test / 63.05% combined
+result is local-only and includes an explicit test-fixture patch for Berke; no teammate's
+implementation or final MVP acceptance is credited to Toprak by that result. After merging
+reviewed QA PR #101 through develop into #95, the own-branch suite passed 143 tests.
+
 ## Berat Erdem Yalçın
 Student ID: 220201052 · GitHub: [@SunsetEva](https://github.com/SunsetEva)
 Role: Quality. Responsibilities: Backend & testing; QA and acceptance criteria.
