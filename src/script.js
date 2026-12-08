@@ -24,17 +24,26 @@ setupPasswordToggle("passwordToggle", "password");
 setupPasswordToggle("registerPasswordToggle", "registerPassword");
 
 function setError(input, messageElement, message) {
+  const isInvalid = Boolean(message);
   messageElement.textContent = message;
-  input.closest(".input-wrap").classList.toggle("invalid", Boolean(message));
-  input.setAttribute("aria-invalid", Boolean(message));
+  input.setAttribute("aria-invalid", String(isInvalid));
+  const inputWrap = input.closest(".input-wrap");
+  if (inputWrap) inputWrap.classList.toggle("invalid", isInvalid);
+}
+
+function focusFirstInvalid(form) {
+  const invalidInput = form.querySelector('input[aria-invalid="true"]');
+  if (invalidInput) invalidInput.focus();
 }
 
 if (loginForm) {
   const emailInput = document.getElementById("email");
   const passwordInput = document.getElementById("password");
+  const formError = document.getElementById("loginFormError");
 
   loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    formError.textContent = "";
 
     const emailError = document.getElementById("emailError");
     const passwordError = document.getElementById("passwordError");
@@ -60,6 +69,11 @@ if (loginForm) {
       setError(passwordInput, passwordError, "");
     }
 
+    if (!isValid) {
+      focusFirstInvalid(loginForm);
+      return;
+    }
+
     if (isValid) {
       const submitButton = loginForm.querySelector(".submit-button");
       submitButton.querySelector("span").textContent = "Giriş yapılıyor...";
@@ -80,13 +94,15 @@ if (loginForm) {
         .catch((error) => {
           submitButton.disabled = false;
           submitButton.querySelector("span").textContent = "Giriş yap";
-          document.getElementById("passwordError").textContent = error.message;
+          formError.textContent = error.message;
+          formError.focus();
         });
     }
   });
 
   [emailInput, passwordInput].forEach((input) => {
     input.addEventListener("input", () => {
+      formError.textContent = "";
       const messageElement = input === emailInput
         ? document.getElementById("emailError")
         : document.getElementById("passwordError");
@@ -96,8 +112,17 @@ if (loginForm) {
 }
 
 if (registerForm) {
+  const registerEmail = document.getElementById("registerEmail");
+  const emailError = document.getElementById("registerEmailError");
+  const roleInputs = registerForm.querySelectorAll('input[name="role"]');
+  const roleError = document.getElementById("roleError");
+  const terms = document.getElementById("terms");
+  const termsError = document.getElementById("termsError");
+  const formError = document.getElementById("registerFormError");
+
   registerForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    formError.textContent = "";
 
     let isValid = true;
     const requiredTextFields = [
@@ -121,8 +146,8 @@ if (registerForm) {
     });
 
     const role = registerForm.querySelector('input[name="role"]:checked');
-    const roleError = document.getElementById("roleError");
     roleError.textContent = role ? "" : "Hesap türünüzü seçin.";
+    roleInputs.forEach((input) => input.setAttribute("aria-invalid", String(!role)));
     if (!role) isValid = false;
 
     const password = document.getElementById("registerPassword");
@@ -135,6 +160,9 @@ if (registerForm) {
       isValid = false;
     } else if (password.value.length < 12) {
       setError(password, passwordError, "Şifre en az 12 karakter olmalıdır.");
+      isValid = false;
+    } else if (password.value.length > 128) {
+      setError(password, passwordError, "Şifre en fazla 128 karakter olmalıdır.");
       isValid = false;
     } else {
       setError(password, passwordError, "");
@@ -150,10 +178,13 @@ if (registerForm) {
       setError(confirmPassword, confirmError, "");
     }
 
-    const terms = document.getElementById("terms");
-    const termsError = document.getElementById("termsError");
-    termsError.textContent = terms.checked ? "" : "Devam etmek için koşulları kabul edin.";
+    setError(terms, termsError, terms.checked ? "" : "Devam etmek için koşulları kabul edin.");
     if (!terms.checked) isValid = false;
+
+    if (!isValid) {
+      focusFirstInvalid(registerForm);
+      return;
+    }
 
     if (isValid) {
       const submitButton = registerForm.querySelector(".submit-button");
@@ -175,34 +206,46 @@ if (registerForm) {
       })
         .then(async (response) => {
           const data = await response.json();
-          if (!response.ok) throw new Error(data.message || "Kayıt oluşturulamadı.");
+          if (!response.ok) {
+            const error = new Error(data.message || "Kayıt oluşturulamadı.");
+            error.code = data.code;
+            throw error;
+          }
           submitButton.querySelector("span").textContent = "Hesap oluşturuldu";
           setTimeout(() => window.location.href = "login.html", 700);
         })
         .catch((error) => {
           submitButton.disabled = false;
           submitButton.querySelector("span").textContent = "Hesap oluştur";
-          document.getElementById("registerEmailError").textContent = error.message;
+          if (error.code === "conflict") {
+            setError(registerEmail, emailError, error.message);
+            registerEmail.focus();
+          } else {
+            formError.textContent = error.message;
+            formError.focus();
+          }
         });
     }
   });
 
   registerForm.querySelectorAll("input").forEach((input) => {
     input.addEventListener("input", () => {
+      formError.textContent = "";
       const errorId = input.id ? `${input.id}Error` : "";
       const error = errorId ? document.getElementById(errorId) : null;
       if (error) setError(input, error, "");
     });
   });
 
-  registerForm.querySelectorAll('input[name="role"]').forEach((input) => {
+  roleInputs.forEach((input) => {
     input.addEventListener("change", () => {
-      document.getElementById("roleError").textContent = "";
+      roleError.textContent = "";
+      roleInputs.forEach((roleInput) => roleInput.setAttribute("aria-invalid", "false"));
     });
   });
 
-  document.getElementById("terms").addEventListener("change", () => {
-    document.getElementById("termsError").textContent = "";
+  terms.addEventListener("change", () => {
+    setError(terms, termsError, "");
   });
 }
 
