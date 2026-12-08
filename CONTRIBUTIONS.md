@@ -56,6 +56,41 @@ Refreshed integrated run instructions and release evidence under [Issue #83](htt
 
 Under [Issue #89](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/89), reproduced a local connection reset in the eight-client registration race and increased only the temporary QA server's accept backlog from five to 32. The application and all outcome assertions are unchanged. Three isolated race repeats, the 23-test QA suite and all 42 tests passed after correction. Updated final access verification: Figma source/launcher opened unsigned-in; evaluator Read invitations sent with Toprak's explicit authorization, acceptance pending. The new correction requires independent review before release.
 
+### Sprint 3 - Invitations and initial delivery plan
+
+Implemented teacher-created, email-bound invitations, atomic single-use acceptance and role-scoped
+connection lists. Shared registration/invitation email validation and added SQLite schema tables.
+Prepared the December 14 delivery plan from the Teams announcement and semester specification.
+Added 11 HTTP/SQLite integration tests and two validation unit tests; the full local suite passed
+55 tests on macOS / Python 3.14.5. UI integration and measured unit coverage remain pending.
+
+Evidence: [task #31](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/31),
+[task #32](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/32),
+[implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/242c47a),
+[PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95).
+Status: open for peer review; not yet merged into develop. This work is credited to Toprak.
+
+Follow-up: independently reviewed Berke's [PR #98](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/98)
+with 49 passing local tests, approved its final head and merged it. Integrated develop into
+PR #95, resolved shared session/routing/schema conflicts while retaining Berke's authored
+history, and extended the HTTP journey to exercise invitations and availability together.
+The combined suite passed 62 tests. This is integration/review work, not authorship of
+Berke's availability feature; unit coverage is still below the Sprint 3 target.
+
+On 2 December, explicitly closed auth database handles after transaction completion and
+added two isolated lifecycle tests following Kemal's Windows integration-cleanup report.
+The local suite passed 64 tests; Windows re-verification remains pending. The change is
+part of PR #95 and preserves the transaction and authentication rules.
+
+On 8 December added 12 isolated invitation/connection decision tests, retained the earlier
+session helper name as a compatibility guard, and made auth lifecycle test doubles ready
+for the login limiter. The own-branch suite passed 76 tests. Reviewed #91/#92/#94/#101 and
+recorded the scoped-login product decision and remaining owner actions in the
+[delivery audit](docs/sprint-3/Delivery-Audit-2026-12-08.md). The 163-test / 63.05% combined
+result is local-only and includes an explicit test-fixture patch for Berke; no teammate's
+implementation or final MVP acceptance is credited to Toprak by that result. After merging
+reviewed QA PR #101 through develop into #95, the own-branch suite passed 143 tests.
+
 ## Berat Erdem Yalçın
 Student ID: 220201052 · GitHub: [@SunsetEva](https://github.com/SunsetEva)
 Role: Quality. Responsibilities: Backend & testing; QA and acceptance criteria.
@@ -67,6 +102,10 @@ Evidence: [Issue #44](https://github.com/Sprint-1-Software-engineering/Sprint-1/
 Authored the [NFR and quality measures](docs/sprint-2/NFR-and-Quality-Measures.md) and the [review and test plan](docs/sprint-2/Review-and-Test-Plan.md), added a repeatable auth API test suite ([tests/test_auth_quality.py](tests/test_auth_quality.py)) and a latency baseline script ([scripts/measure_auth_latency.py](scripts/measure_auth_latency.py)). Performance, usability, brute-force and recovery thresholds are QA proposals that the team has not accepted.
 
 Actual local checks on 23 November 2026 against `develop` at `ec696e3`: 23 auth tests (22 pass, 1 expected failure for a known defect); an exploratory run of 77 checks (66 pass, 1 fail, 10 observations); and a re-test showing that 14 of the 15 checks that failed on the PR #58 snapshot now pass. These are local API checks, plus a headless Chromium run (Playwright) of the login and registration pages, dashboards, Tab order and focus; the browser scripts are not committed. They are not results from a real desktop browser, a screen reader, the live Figma file, an end-to-end run or coverage, and the connection, lesson and assignment cases are planned only. The browser run confirmed that a teacher and a student land on the same student dashboard (role routing, #61) and that form errors are not announced (#75), and it passed the login-message re-test, so Issue #74 was closed. Defects and findings recorded: [Issue #71](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/71) (Content-Length handling), [#74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74) (login password message), [#75](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/75) (proposals for a team decision), [#76](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/76) (Figma exports) and a [QA note on #61](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/61#issuecomment-7111192118) about role routing. The Figma review used the repository's PNG exports (10 of 37 viewed, all hash-compared) and the text strings of the local `.fig` backup; the live Figma file was not opened. Tracking: [Issue #72](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/72). Evidence: [PR #73](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/73) and its [authored commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/4d06c3f). PR #73 was approved by Mehmet Ali Demircioğlu and merged into `develop` by him on 23 November 2026 (merge commit [67e3ebf](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/67e3ebf67cbad5d3579907e5521328e9f137bb99)). Reviews requested from Toprak Daldal and Osman Berke Özdemir have not been recorded. Follow-up documentation update: [PR #77](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/77), approved and merged by Mehmet Ali Demircioğlu (merge commit [b604669](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/b604669650a299a733f0ccde58d96318229961b7)). After PR #79 fixed #71, QA repeated the checks at `7fccc47`: 23 auth tests all pass, the 77 exploratory checks give 67 pass and 0 fail, and the CI log of that commit ([Sprint 2 validation run 45250755596](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/45250755596), commit [7fccc47](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/7fccc473ad1647a880125de14c4a5c01b19e2f04)) lists all 23 QA tests as passing; Issue #71 was re-tested and closed. A further documentation update, [PR #80](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/80), records these re-test results; Toprak reviewed its final push and it was merged at 1897f24.
+
+### Sprint 3 - Unit tests and independent verification
+
+Under [Issue #100](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/100), added 67 unit tests in `tests/unit` (request parsing and routing, session and role decisions, availability create/delete decisions and interval boundaries, account input limits, login behavior) with in-memory IO, a fixed clock and a scripted database double; no HTTP listener or SQLite is used. Expected values follow the SRS and OpenAPI. A mutation check (33 injected defects, 32 caught; the survivor is an equivalent change) is described in [the report](docs/sprint-3/Independent-Verification.md). Measured locally on 8 December 2026 with the `.coveragerc` of open PR #97 (statement coverage of `src/server.py`; Osman Berke owns the CI and coverage configuration and it is not changed here): `develop` alone 2 unit tests and 21.25%; with this branch 69 unit tests and 87.18%; a local simulation with #97 gives 78 unit tests and 95.24%. The 50% gate is met on those measured commits only; no CI coverage artifact is claimed yet. The 116-test whole suite includes integration and tooling tests and is not unit coverage. I also reviewed the open heads of PRs #91, #92, #93, #94, #95 and #97 with their authors' suites, independent API probes and headless-Chromium checks (probe scripts not committed) and recorded the findings and decisions for Toprak in the report. This is not an approval or merge of anyone's PR; no screen reader, real desktop browser, user study or performance run was done. The 13 tests of PR #95 (11 HTTP/SQLite and 2 e-mail unit tests) are Toprak's and are not counted here. Commits: [3644fc7](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/3644fc79a998fbc7a042965c024b394594f781cc), [a69008a](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/a69008aeff9e97c8ca66a3d74932532daebfb566), [2864525](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/2864525bbf21fa48774870c648a003419aa1cc37), [e9a3121](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/e9a31215501c9f90648d26f87e3f1829a7385e80) and [35b8382](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/35b83822b5b0768ed2577fd65322c1ee9f00dcd3). Pull request: [PR #101](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/101), review requested from Toprak Daldal and Osman Berke Ozdemir; no review is recorded yet.
 
 ## Osman Berke Özdemir
 Student ID: 220205017 · GitHub: [@makucheez](https://github.com/makucheez)
