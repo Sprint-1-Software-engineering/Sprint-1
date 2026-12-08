@@ -6,6 +6,20 @@ const API_BASE_URL = window.location.protocol === "http:"
   && window.location.port === "8000"
   ? ""
   : "http://127.0.0.1:8000";
+const DARK_MODE_STORAGE_KEY = "tutorbridge_dark_mode";
+const ANNOUNCEMENTS_REVIEWED_STORAGE_KEY = "tutorbridge_announcements_reviewed";
+const isDashboardPage = document.body.classList.contains("body");
+const darkModeEnabled = isDashboardPage && localStorage.getItem(DARK_MODE_STORAGE_KEY) === "true";
+if (isDashboardPage) document.body.classList.toggle("dark-mode", darkModeEnabled);
+const isAnnouncementsPage = isDashboardPage && window.location.pathname.endsWith("/announcements.html");
+if (isAnnouncementsPage) localStorage.setItem(ANNOUNCEMENTS_REVIEWED_STORAGE_KEY, "true");
+const announcementsReviewed = isDashboardPage
+  && localStorage.getItem(ANNOUNCEMENTS_REVIEWED_STORAGE_KEY) === "true";
+if (announcementsReviewed) {
+  document.querySelectorAll("[data-unread-announcement-count], .notification-dot").forEach((indicator) => {
+    indicator.hidden = true;
+  });
+}
 
 function setupPasswordToggle(toggleId, inputId) {
   const toggle = document.getElementById(toggleId);
@@ -235,12 +249,92 @@ if (logoutButton) {
   });
 }
 
+const profileMenu = document.getElementById("profileMenu");
+const profileButton = document.getElementById("profileButton");
+const profilePopover = document.getElementById("profilePopover");
+const profileCloseButton = document.getElementById("profileCloseButton");
+const profileTabList = profilePopover?.querySelector('[role="tablist"]');
+const profileTabs = profileTabList ? Array.from(profileTabList.querySelectorAll('[role="tab"]')) : [];
+const profilePanels = profileTabs.map((tab) => document.getElementById(tab.getAttribute("aria-controls")));
+
+if (profileMenu && profileButton && profilePopover && profileCloseButton && profileTabs.length === 2) {
+  const closeProfile = (returnFocus = false) => {
+    profilePopover.hidden = true;
+    profileButton.setAttribute("aria-expanded", "false");
+    if (returnFocus) profileButton.focus();
+  };
+
+  const selectProfileTab = (selectedTab) => {
+    profileTabs.forEach((tab, index) => {
+      const isSelected = tab === selectedTab;
+      tab.setAttribute("aria-selected", String(isSelected));
+      tab.tabIndex = isSelected ? 0 : -1;
+      profilePanels[index].hidden = !isSelected;
+    });
+  };
+
+  profileButton.addEventListener("click", () => {
+    const isOpen = profilePopover.hidden;
+    profilePopover.hidden = !isOpen;
+    profileButton.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  profileCloseButton.addEventListener("click", () => closeProfile(true));
+  profileTabs.forEach((tab) => {
+    tab.addEventListener("click", () => selectProfileTab(tab));
+  });
+
+  profileTabList.addEventListener("keydown", (event) => {
+    const currentIndex = profileTabs.indexOf(document.activeElement);
+    let nextIndex;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % profileTabs.length;
+    if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + profileTabs.length) % profileTabs.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = profileTabs.length - 1;
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    profileTabs[nextIndex].focus();
+    selectProfileTab(profileTabs[nextIndex]);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!profileMenu.contains(event.target)) closeProfile();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !profilePopover.hidden) closeProfile(true);
+  });
+}
+
+const announcementIndicatorPreference = document.getElementById("announcementIndicatorPreference");
+const notificationDot = document.getElementById("notificationDot");
+if (announcementIndicatorPreference && notificationDot) {
+  const showIndicator = localStorage.getItem("tutorbridge_show_announcement_indicator") !== "false";
+  announcementIndicatorPreference.checked = showIndicator;
+  notificationDot.hidden = !showIndicator || announcementsReviewed;
+  announcementIndicatorPreference.addEventListener("change", () => {
+    localStorage.setItem("tutorbridge_show_announcement_indicator", String(announcementIndicatorPreference.checked));
+    notificationDot.hidden = !announcementIndicatorPreference.checked || announcementsReviewed;
+  });
+}
+
+const darkModePreference = document.getElementById("darkModePreference");
+if (darkModePreference) {
+  darkModePreference.checked = darkModeEnabled;
+  darkModePreference.addEventListener("change", () => {
+    const isEnabled = darkModePreference.checked;
+    document.body.classList.toggle("dark-mode", isEnabled);
+    localStorage.setItem(DARK_MODE_STORAGE_KEY, String(isEnabled));
+  });
+}
+
 const userNameTargets = document.querySelectorAll("[data-user-name]");
 if (userNameTargets.length > 0) {
   const setUserName = (name) => {
     userNameTargets.forEach((element) => {
       element.textContent = name;
     });
+    const profileName = document.querySelector("[data-profile-name]");
+    if (profileName) profileName.textContent = name;
     const initial = Array.from(name.trim())[0] || "Ö";
     document.querySelectorAll("[data-user-initial]").forEach((element) => {
       element.textContent = initial.toLocaleUpperCase("tr-TR");
@@ -261,6 +355,10 @@ if (userNameTargets.length > 0) {
         }
         if (!response.ok) throw new Error(data.message || "Kullanıcı bilgisi alınamadı.");
         setUserName(data.name);
+        const profileEmail = document.querySelector("[data-profile-email]");
+        if (profileEmail) profileEmail.textContent = data.email;
+        const profileRole = document.querySelector("[data-profile-role]");
+        if (profileRole) profileRole.textContent = data.role === "teacher" ? "Öğretmen" : "Öğrenci";
       })
       .catch((error) => {
         const nameError = document.getElementById("userNameError");
