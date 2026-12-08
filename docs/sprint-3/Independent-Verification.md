@@ -97,13 +97,31 @@ and #95; in `src/script.js` between #91 and #94; in `src/main_page.html` between
 `CONTRIBUTIONS.md` between most pairs; and #92 and #93 both edit the same lines of the Sprint 2 NFR and test-plan
 documents. #97 conflicts with none of them. No resolution is attempted here; the authors resolve their own conflicts.
 
+### 5a. Status update, 8 December 2026 (after teammate review)
+
+Sections 1 to 5 record what I found on the heads named above. This update records what happened afterwards, taken from
+the PRs and from the [delivery audit](Delivery-Audit-2026-12-08.md); it is not a new test of everything.
+
+| ID | Status on 8 December | Source |
+|---|---|---|
+| This branch | Reviewed and approved by Toprak Daldal, merged into `develop` at `ff32d02`. His local audit of a combined candidate (macOS, 163 tests, 63.05% unit-only coverage over `server.py` and `assignments.py`) is a different measurement from run B and C above and is not a CI result. | [#101](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/101) |
+| F-1 | Open. Toprak requested the `client_address` and limiter fixture fix on #97 (Berke). Not changed by QA. | [#97 review](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/97) |
+| F-2, F-3 | Product decision recorded by Toprak: limit only the attempted normalized e-mail plus client IP; other accounts on the same network stay able to sign in; an active cooldown must also block a correct password (429 with `Retry-After`). #93 has changes requested and no new head yet, so this is not implemented and I have not re-tested it. When a new head exists I will re-run my checks against these expectations: active pair cooldown and its expiry, no bypass by valid credentials, other accounts on the same IP unaffected, identical behaviour for known and unknown identifiers, thresholds unchanged. | [#93 review](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/93) |
+| F-4, F-5 | Decided by Toprak: the binary name ordering stays, and an invitation may precede registration (BR-03). Recorded as accepted behaviour, not as defects. | Delivery audit |
+| #95 | Approved by Mehmet Ali Demircioglu on `07e4ffa` and merged into `develop` at `ae1f8dc`. I re-ran on `07e4ffa`: the authors' suite 143 tests OK; my invitation probe 14 of 14 tests pass. The probe still reports one error in its own `tearDownClass` (Windows cannot delete its temporary `probe.db`); it is identical on `71790d7` and comes from my uncommitted script, not from #95. I did not re-run the probe on the merged `develop`. | [#95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95) |
+| F-6 | Open as [Issue #102](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/102); the delivery audit assigns it to Berke. Not fixed at the time of writing. | Issue #102 |
+
+Still pending for QA: re-measure unit-only coverage and obtain a CI artifact on the final integrated commit once #97 and
+the remaining features are merged; re-test the scoped login limit; test cancellation and the complete lesson journey when
+they exist.
+
 ## 6. Not run, not claimed
 
 A screen reader or other assistive technology; real desktop Chrome, Firefox or Safari; the five-person usability session
 and its 120-second target; performance, load and recovery targets (RPO/RTO) are still planned, not measured; hosted
 deployment; branch coverage; JavaScript unit tests or front-end coverage; a review of #99's code; the live Figma file.
 The 50% target is met on the measured commits above (runs B and C) and nowhere else: it is not claimed for the merged
-`develop` until #97 and this branch are both merged and the coverage job has run on that commit.
+`develop`. This branch is merged, but #97 (the coverage job) is not, so no coverage job has run on `develop` yet.
 
 ## 7. Reproduce
 
