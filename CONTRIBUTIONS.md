@@ -78,6 +78,14 @@ added two isolated lifecycle tests following Kemal's Windows integration-cleanup
 The local suite passed 64 tests; Windows re-verification remains pending. The change is
 part of PR #95 and preserves the transaction and authentication rules.
 
+On 8 December added 12 isolated invitation/connection decision tests, retained the earlier
+session helper name as a compatibility guard, and made auth lifecycle test doubles ready
+for the login limiter. The own-branch suite passed 76 tests. Reviewed #91/#92/#94/#101 and
+recorded the scoped-login product decision and remaining owner actions in the
+[delivery audit](docs/sprint-3/Delivery-Audit-2026-12-08.md). The 163-test / 63.05% combined
+result is local-only and includes an explicit test-fixture patch for Berke; no teammate's
+implementation or final MVP acceptance is credited to Toprak by that result.
+
 ## Berat Erdem Yalçın
 Student ID: 220201052 · GitHub: [@SunsetEva](https://github.com/SunsetEva)
 Role: Quality. Responsibilities: Backend & testing; QA and acceptance criteria.

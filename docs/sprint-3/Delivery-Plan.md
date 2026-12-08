@@ -85,8 +85,10 @@ preserved. The combined suite passed 62 tests, including registration/login, inv
 acceptance and availability creation/deletion through the same authenticated accounts.
 PR #95 still needs independent review of its latest head before merging.
 
-PR #97 adds the unit-only CI gate and remains open. Its measured baseline is 23.63%, below
-the required 50%; neither this integration result nor 62 passing tests satisfies that target.
+Historical 1 December baseline: PR #97 added the unit-only CI gate but measured 23.63%,
+below the required 50%. By 8 December its own-head result is 65.20%; the newer combined
+measurements and remaining gates are in the [8 December audit](Delivery-Audit-2026-12-08.md).
+Individual PR results and passing-test counts do not establish final integrated coverage.
 
 Database lifecycle follow-up on 2 December: a Windows combined run reported that the
 connection tests could not remove their temporary SQLite database. Registration and login
