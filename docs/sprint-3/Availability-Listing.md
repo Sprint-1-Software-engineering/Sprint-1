@@ -38,7 +38,9 @@ is merged and provides the availability table and create/remove behavior.
 - `python -m unittest discover -s tests -v` — passed, 150 tests.
 - `python scripts/check_submission.py` and `python scripts/check_sprint2.py` — passed.
 - `git diff --check` — passed.
-- CI, browser checks and coverage measurement have not been run on this branch yet.
+- Sprint 1 CI on code head `2caae82` — [passed](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/48071775839).
+- Sprint 2 CI on code head `2caae82` — [passed](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/48071776077).
+- Browser/UI checks and coverage measurement have not been run.
 
 This is Mehmet Ali Demircioğlu's API contribution for #35, not a claim that Arda's
 earlier work was authored by Mehmet. GitHub's #35 assignee has not been changed.
