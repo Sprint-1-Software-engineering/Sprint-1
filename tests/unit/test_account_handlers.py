@@ -9,12 +9,19 @@ from src import server
 
 
 class AccountHandlerTests(unittest.TestCase):
+    def setUp(self):
+        if hasattr(server, "LoginAttemptLimiter"):
+            limiter = patch.object(server, "LOGIN_ATTEMPT_LIMITER", server.LoginAttemptLimiter())
+            limiter.start()
+            self.addCleanup(limiter.stop)
+
     def handler(self, data):
         handler = object.__new__(server.TutorBridgeHandler)
         body = json.dumps(data).encode("utf-8")
         handler.headers = {"Content-Length": str(len(body))}
         handler.rfile = io.BytesIO(body)
         handler.wfile = io.BytesIO()
+        handler.client_address = ("127.0.0.1", 50000)
         handler.send_response = Mock()
         handler.send_header = Mock()
         handler.end_headers = Mock()
