@@ -7,10 +7,17 @@ from src import server
 
 
 class AuthConnectionLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        if hasattr(server, "LoginAttemptLimiter"):
+            limiter = patch.object(server, "LOGIN_ATTEMPT_LIMITER", server.LoginAttemptLimiter())
+            limiter.start()
+            self.addCleanup(limiter.stop)
+
     def handler(self, payload):
         handler = object.__new__(server.TutorBridgeHandler)
         handler.read_json = MagicMock(return_value=payload)
         handler.send_json = MagicMock()
+        handler.client_address = ("127.0.0.1", 50000)
         return handler
 
     def connection(self):

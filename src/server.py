@@ -236,6 +236,10 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             {"id": user["id"], "name": user["name"], "email": user["email"], "role": user["role"]},
         )
 
+    def session_user(self):
+        """Compatibility guard for domain modules using the earlier helper name."""
+        return self.authenticated_user()
+
     def read_json(self):
         try:
             content_length = int(self.headers.get("Content-Length", "0"))
