@@ -6,7 +6,9 @@ scoped booking list. Requests/list ([#23](https://github.com/Sprint-1-Software-e
 [#25](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/25)) and teacher
 decisions ([#24](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/24),
 [#38](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/38)) are separate
-increments. It does not implement Kemal's calendar UI or Berke's cancellation behavior.
+implementation increments combined in one develop-targeted PR because the decision branch
+contains the request/list branch. It does not implement Kemal's calendar UI or Berke's
+cancellation behavior.
 
 ## Persistence and dependencies
 
@@ -21,10 +23,11 @@ insert the pending booking. Pending requests do not reserve a slot. The separate
 teacher-decision increment uses the same serialized-write boundary to recheck the live
 slot and overlapping approved lessons before changing status.
 
-The relationship table is defined by the still-open [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95)
-and is not in the current `develop` schema. The request route returns a documented
-503 until that migration is integrated; tests create the exact `relationships`
-fixture shape and do not claim a live connection-flow integration.
+The relationship table and invitation/connection API from [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95)
+are now in `develop` (at `ae1f8dc`) and are included in this branch. Booking-specific
+tests still create the exact `relationships` fixture shape; they do not claim a
+combined invitation-acceptance-to-booking journey. The request route retains a
+fail-closed 503 response if the connection schema is missing.
 
 ## API and ownership boundary
 
