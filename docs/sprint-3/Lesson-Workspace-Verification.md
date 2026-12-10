@@ -29,3 +29,23 @@ calendar updates, the start-time cutoff, competing actions, failed list
 refresh after a successful write, and removal of the stale request action.
 
 #99 (`3146ed8`) is open. Retarget #108 to develop after #99 merges.
+
+## Combined candidate — 2026-12-11
+
+Local commit `f558e6e55d7b171757a6ff54b4e39de3fa8d49e8` includes develop
+`ed8647e`, #94 `7b3f08a`, #99 `3146ed8`, #104 `6449bc0`, #106
+`7f8e36b`, #108 `5e23336`, and #110 `52098cd`. The three English
+workspace files match #108 byte for byte. The candidate retains #106's
+post-login redirect to the workspace, GET/HEAD allowlist, and path
+validation. The availability tests use the production bookings schema.
+
+Windows / Python 3.12.16: 173 discovery tests and 2 separate assignment
+integration tests passed. The assignment HTTP checks cover workspace
+assets, private-path rejection, and the assignment flow. Node syntax
+checks passed for `src/script.js` and `src/workspace.js`.
+
+The #106 navigation change supersedes the earlier missing-link finding.
+Computer Use was unavailable for this run. The two-account browser
+scenarios, including actual file download and the competing-action and
+failed-refresh cases, remain unverified on this candidate. The candidate
+is local. #99 was still open, so #108 keeps its current base.
