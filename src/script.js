@@ -9,6 +9,25 @@ const API_BASE_URL = window.location.protocol === "http:"
 const DARK_MODE_STORAGE_KEY = "tutorbridge_dark_mode";
 const ANNOUNCEMENTS_REVIEWED_STORAGE_KEY = "tutorbridge_announcements_reviewed";
 const isDashboardPage = document.body.classList.contains("body");
+const dashboardPath = window.location.pathname;
+const isTeacherDashboard = dashboardPath.endsWith("/teacher_main_page.html")
+  || dashboardPath.endsWith("/teacher_courses.html")
+  || dashboardPath.endsWith("/teacher_schedule.html")
+  || dashboardPath.endsWith("/teacher_students.html")
+  || dashboardPath.endsWith("/teacher_announcements.html")
+  || dashboardPath.endsWith("/teacher_materials.html");
+const isStudentDashboard = dashboardPath.endsWith("/student_main_page.html")
+  || dashboardPath.endsWith("/courses.html")
+  || dashboardPath.endsWith("/schedule.html")
+  || dashboardPath.endsWith("/announcements.html")
+  || dashboardPath.endsWith("/documents.html");
+const expectedDashboardRole = isTeacherDashboard ? "teacher" : (isStudentDashboard ? "student" : null);
+if (isDashboardPage && expectedDashboardRole) {
+  const accessToken = localStorage.getItem("tutorbridge_access_token");
+  if (!accessToken) {
+    window.location.replace("login.html");
+  }
+}
 const darkModeEnabled = isDashboardPage && localStorage.getItem(DARK_MODE_STORAGE_KEY) === "true";
 if (isDashboardPage) document.body.classList.toggle("dark-mode", darkModeEnabled);
 const isAnnouncementsPage = isDashboardPage
@@ -385,6 +404,11 @@ if (userNameTargets.length > 0) {
           return;
         }
         if (!response.ok) throw new Error(data.message || "Kullanıcı bilgisi alınamadı.");
+        if (expectedDashboardRole && data.role !== expectedDashboardRole) {
+          localStorage.removeItem("tutorbridge_access_token");
+          window.location.replace("login.html");
+          return;
+        }
         setUserName(data.name);
         const profileEmail = document.querySelector("[data-profile-email]");
         if (profileEmail) profileEmail.textContent = data.email;

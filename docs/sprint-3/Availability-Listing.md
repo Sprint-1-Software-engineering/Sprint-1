@@ -41,6 +41,8 @@ is merged and provides the availability table and create/remove behavior.
 - Sprint 1 CI on code head `2caae82` — [passed](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/48071775839).
 - Sprint 2 CI on code head `2caae82` — [passed](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/48071776077).
 - Browser/UI checks and coverage measurement have not been run.
+- Static delivery now uses an explicit allowlist for public HTML/CSS/JS assets; source, data and unknown paths return 404.
+- Teacher/student dashboard pages now redirect unauthenticated users to login and reject a stored token whose role does not match the page.
 
 This is Mehmet Ali Demircioğlu's API contribution for #35, not a claim that Arda's
 earlier work was authored by Mehmet. GitHub's #35 assignee has not been changed.

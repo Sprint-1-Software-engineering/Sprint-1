@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -187,6 +188,25 @@ def has_active_bookings(database, slot_id):
 
 
 class TutorBridgeHandler(SimpleHTTPRequestHandler):
+    ALLOWED_STATIC_PATHS = {
+        "/",
+        "/login.html",
+        "/register.html",
+        "/style.css",
+        "/script.js",
+        "/teacher_main_page.html",
+        "/teacher_courses.html",
+        "/teacher_schedule.html",
+        "/teacher_students.html",
+        "/teacher_announcements.html",
+        "/teacher_materials.html",
+        "/student_main_page.html",
+        "/courses.html",
+        "/schedule.html",
+        "/announcements.html",
+        "/documents.html",
+    }
+
     def do_GET(self):
         parsed_url = urlparse(self.path)
         if parsed_url.path == "/api/v1/users/me":
@@ -198,7 +218,29 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         if parsed_url.path in ("/api/v1/teachers/me/students", "/api/v1/students/me/teachers"):
             self.list_connections("teacher" if parsed_url.path.endswith("/students") else "student")
             return
-        super().do_GET()
+        self.serve_static(parsed_url.path)
+
+    def serve_static(self, request_path):
+        if request_path not in self.ALLOWED_STATIC_PATHS:
+            self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            return
+
+        relative_path = "login.html" if request_path == "/" else request_path.lstrip("/")
+        file_path = ROOT / relative_path
+        if not file_path.is_file():
+            self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            return
+
+        content = file_path.read_bytes()
+        content_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/"):
+            content_type += "; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(content)
 
     def send_json(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
