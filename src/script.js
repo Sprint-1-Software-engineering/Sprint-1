@@ -144,9 +144,7 @@ if (loginForm) {
           }
 
           submitButton.querySelector("span").textContent = "Yönlendiriliyorsunuz...";
-          window.location.href = selectedRole.value === "teacher"
-            ? "teacher_main_page.html"
-            : "student_main_page.html";
+          window.location.href = "workspace.html";
         })
         .catch((error) => {
           submitButton.disabled = false;

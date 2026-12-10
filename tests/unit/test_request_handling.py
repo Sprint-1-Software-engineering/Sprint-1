@@ -92,6 +92,20 @@ class RoutingTests(unittest.TestCase):
                 handler.serve_static(path)
                 self.assertEqual(sent(handler, 404)["code"], "not_found")
 
+    def test_head_uses_the_same_allowlist_as_get_and_never_writes_a_body(self):
+        for path in ("/server.py", "/../data/tutorbridge.db", "/data/tutorbridge.db", "/main_page.html"):
+            with self.subTest(path=path):
+                handler = make_handler(path=path)
+                handler.do_HEAD()
+                names = {call.args[0] for call in handler.send_header.call_args_list}
+                self.assertIn("Content-Length", names)
+                self.assertEqual(handler.wfile.getvalue(), b"")
+
+        handler = make_handler(path="/workspace.html")
+        handler.do_HEAD()
+        handler.send_response.assert_called_with(200)
+        self.assertEqual(handler.wfile.getvalue(), b"")
+
     def test_options_preflight_is_an_empty_204_with_cors_headers(self):
         handler = make_handler()
         handler.do_OPTIONS()

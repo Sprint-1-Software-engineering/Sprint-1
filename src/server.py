@@ -3,6 +3,7 @@ import hmac
 import json
 import mimetypes
 import os
+import posixpath
 import re
 import secrets
 import sqlite3
@@ -11,7 +12,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 
 ROOT = Path(__file__).resolve().parent
@@ -194,6 +195,9 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         "/register.html",
         "/style.css",
         "/script.js",
+        "/workspace.html",
+        "/workspace.js",
+        "/workspace.css",
         "/teacher_main_page.html",
         "/teacher_courses.html",
         "/teacher_schedule.html",
@@ -220,15 +224,36 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             return
         self.serve_static(parsed_url.path)
 
-    def serve_static(self, request_path):
-        if request_path not in self.ALLOWED_STATIC_PATHS:
-            self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+    def do_HEAD(self):
+        parsed_url = urlparse(self.path)
+        self.serve_static(parsed_url.path, include_body=False)
+
+    def serve_static(self, request_path, include_body=True):
+        try:
+            decoded_path = unquote(request_path)
+        except (TypeError, UnicodeDecodeError):
+            decoded_path = ""
+        if ("\x00" in decoded_path or "\\" in decoded_path
+                or decoded_path != posixpath.normpath(decoded_path)):
+            if include_body:
+                self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            else:
+                self.send_status_only(404)
+            return
+        if decoded_path not in self.ALLOWED_STATIC_PATHS:
+            if include_body:
+                self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            else:
+                self.send_status_only(404)
             return
 
-        relative_path = "login.html" if request_path == "/" else request_path.lstrip("/")
+        relative_path = "login.html" if decoded_path == "/" else decoded_path.lstrip("/")
         file_path = ROOT / relative_path
         if not file_path.is_file():
-            self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            if include_body:
+                self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            else:
+                self.send_status_only(404)
             return
 
         content = file_path.read_bytes()
@@ -240,7 +265,15 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(content)
+        if include_body:
+            self.wfile.write(content)
+
+    def send_status_only(self, status):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
 
     def send_json(self, status, payload):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
