@@ -32,6 +32,10 @@ Implemented and locally tested `GET /availability` for [T-07 / Issue #35](https:
 
 After syncing with `develop` at `ae1f8dc`, `python -m unittest discover -s tests -p 'test_availability*.py' -v` passed (43 tests), `python -m unittest discover -s tests/unit -t tests -p 'test_availability*.py' -v` passed (33 tests), and the full `python -m unittest discover -s tests -v` suite passed (150 tests). `python scripts/check_submission.py`, `python scripts/check_sprint2.py`, and `git diff --check` also passed. Sprint 1 and Sprint 2 CI passed on code head `2caae82` ([Sprint 1](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/48071775839), [Sprint 2](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/48071776077)). The relationship schema from merged [PR #95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95) is available in `develop`; the booking schema remains part of open [PR #104](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/104). The list endpoint returns 503 until that schema is integrated. Full #35 acceptance, UI, independent review, browser testing, and coverage remain pending.
 
+### Sprint 3 - Auth form validation accessibility
+
+Under [Issue #84](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/84), associated field errors with their inputs, exposed server errors to assistive technology, updated `aria-invalid`, and focused the first invalid field. PR validation reports 42 passing unit tests, `node --check src/script.js`, `git diff --check`, and headless browser checks; no screen-reader test was performed. Evidence: [PR #91](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/91), [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/8a13833fb233a9494c184620bbdfebbd6ff312ea).
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.
