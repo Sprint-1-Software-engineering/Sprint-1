@@ -4,8 +4,10 @@ Basic smoke checks are deliberately narrower than story acceptance. Add
 --validation-probes to enforce two known input acceptance criteria as well.
 """
 import argparse
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import platform
 import shutil
@@ -69,13 +71,16 @@ def main():
                 return response.code, json.loads(body) if "application/json" in content else None
 
         def start(log):
+            # Redirected output on Windows can default to a legacy code page.
+            environment = dict(os.environ, PYTHONIOENCODING="utf-8")
             child = subprocess.Popen([sys.executable, "src/server.py"], cwd=root,
-                                     stdout=log, stderr=log)
+                                     stdout=log, stderr=log, env=environment)
             try:
                 deadline = time.monotonic() + 10
                 while time.monotonic() < deadline:
                     if child.poll() is not None:
-                        raise RuntimeError("server exited during startup")
+                        startup_log = (root / "server.log").read_text(encoding="utf-8", errors="replace")
+                        raise RuntimeError(f"server exited during startup ({child.returncode}):\n{startup_log.strip()}")
                     try:
                         if request("/login.html")[0] == 200:
                             return child
@@ -101,7 +106,7 @@ def main():
                 process = start(log)
                 check("registration page served", request("/register.html")[0] == 200)
                 check("login page served", request("/login.html")[0] == 200)
-                with sqlite3.connect(db) as connection:
+                with closing(sqlite3.connect(db)) as connection, connection:
                     tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
                 check("first startup creates users and auth_tokens", {"users", "auth_tokens"} <= tables)
                 account = {"name": "Environment Check", "email": "environment@example.test",
@@ -120,7 +125,7 @@ def main():
                 check("valid token reads own public profile", status == 200 and profile == user)
                 check("missing token rejected", request("/api/v1/users/me")[0] == 401)
                 check("invalid token rejected", request("/api/v1/users/me", token="synthetic-invalid-token")[0] == 401)
-                with sqlite3.connect(db) as connection:
+                with closing(sqlite3.connect(db)) as connection, connection:
                     connection.execute("UPDATE auth_tokens SET expires_at = ? WHERE token = ?",
                                        ((datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(), token))
                 check("expired token rejected", request("/api/v1/users/me", token=token)[0] == 401)
