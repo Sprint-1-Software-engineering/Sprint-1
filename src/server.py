@@ -1,16 +1,25 @@
 import hashlib
 import hmac
 import json
+import mimetypes
+import math
 import os
+import posixpath
 import re
 import secrets
 import sqlite3
+import threading
 import uuid
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
+
+if __name__ == "__main__" and not __package__:
+    from assignments import AssignmentEndpoints, SCHEMA
+else:
+    from src.assignments import AssignmentEndpoints, SCHEMA
 
 
 ROOT = Path(__file__).resolve().parent
@@ -18,31 +27,56 @@ PROJECT_ROOT = ROOT.parent
 DATABASE_PATH = PROJECT_ROOT / "data" / "tutorbridge.db"
 EMAIL_LOCAL_PATTERN = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$")
 EMAIL_DOMAIN_PATTERN = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
+LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
+LOGIN_THROTTLE_DURATION = timedelta(minutes=15)
+LOGIN_IDENTIFIER_FAILURE_LIMIT = 5
 
 
 API_DATETIME = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
     r"(?:[.][0-9]{1,6})?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
 )
+BOOKING_STATUSES = frozenset({"pending", "approved", "rejected", "cancelled"})
 
 
 def parse_availability_interval(data):
     """Validate the request and return aware UTC endpoints."""
     if not isinstance(data, dict) or data.keys() != {"startTime", "endTime"}:
         raise ValueError("Supply only startTime and endTime.")
-    times = []
-    for field in ("startTime", "endTime"):
-        value = data[field]
-        if not isinstance(value, str) or not API_DATETIME.fullmatch(value):
-            raise ValueError(f"{field} must be a date-time with a timezone.")
-        try:
-            times.append(datetime.fromisoformat(value.upper().replace("Z", "+00:00")).astimezone(timezone.utc))
-        except (ValueError, OverflowError):
-            raise ValueError(f"{field} is not a valid date-time.") from None
-    start, end = times
+    start = parse_api_datetime(data["startTime"], "startTime")
+    end = parse_api_datetime(data["endTime"], "endTime")
     if end <= start:
         raise ValueError("endTime must be after startTime.")
     return start, end
+
+
+def parse_api_datetime(value, field):
+    if not isinstance(value, str) or not API_DATETIME.fullmatch(value):
+        raise ValueError(f"{field} must be a date-time with a timezone.")
+    try:
+        return datetime.fromisoformat(value.upper().replace("Z", "+00:00")).astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        raise ValueError(f"{field} is not a valid date-time.") from None
+
+
+def parse_availability_filters(query):
+    try:
+        filters = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+    except ValueError:
+        raise ValueError("Invalid availability filters.") from None
+    if (set(filters) - {"teacherId", "from", "to"}
+            or any(len(values) != 1 for values in filters.values())
+            or "teacherId" not in filters):
+        raise ValueError("Supply one teacherId and optional from/to filters.")
+    try:
+        teacher_id = str(uuid.UUID(filters["teacherId"][0]))
+    except ValueError:
+        raise ValueError("teacherId must be a UUID.") from None
+    start = parse_api_datetime(filters["from"][0], "from") if "from" in filters else None
+    end = parse_api_datetime(filters["to"][0], "to") if "to" in filters else None
+    if start is not None and end is not None and start >= end:
+        raise ValueError("from must be earlier than to.")
+    return teacher_id, start, end
 
 
 def utc_storage(value):
@@ -92,6 +126,26 @@ def initialize_database():
             CREATE INDEX IF NOT EXISTS idx_availability_teacher_start
                 ON availability(teacher_id, start_time) WHERE deleted_at IS NULL;
 
+            CREATE TABLE IF NOT EXISTS bookings (
+                id TEXT PRIMARY KEY,
+                teacher_id TEXT NOT NULL REFERENCES users(id),
+                student_id TEXT NOT NULL REFERENCES users(id),
+                availability_id TEXT NOT NULL REFERENCES availability(id),
+                start_time TEXT NOT NULL,
+                end_time TEXT NOT NULL CHECK (end_time > start_time),
+                status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled'))
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_bookings_student_slot_status
+                ON bookings(student_id, availability_id, status);
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_active_student_slot
+                ON bookings(student_id, availability_id)
+                WHERE status IN ('pending', 'approved');
+            CREATE INDEX IF NOT EXISTS idx_bookings_teacher_status_interval
+                ON bookings(teacher_id, status, start_time, end_time);
+            CREATE INDEX IF NOT EXISTS idx_bookings_student_start
+                ON bookings(student_id, start_time, id);
+
             CREATE TABLE IF NOT EXISTS invitations (
                 id TEXT PRIMARY KEY,
                 teacher_id TEXT NOT NULL REFERENCES users(id),
@@ -107,6 +161,7 @@ def initialize_database():
             );
             """
         )
+        database.executescript(SCHEMA)
 
 
 def hash_password(password):
@@ -130,8 +185,90 @@ def verify_password(password, stored_hash):
         return False
 
 
+DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
+
+
 def utc_now():
     return datetime.now(timezone.utc)
+
+
+class LoginAttemptLimiter:
+    def __init__(self, clock=utc_now):
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._pair_failures = {}
+        self._pair_blocked_until = {}
+        self._next_cleanup = clock() + timedelta(minutes=1)
+
+    @staticmethod
+    def _active_failures(failures, key, cutoff):
+        active = [
+            attempted_at
+            for attempted_at in failures.get(key, ())
+            if attempted_at > cutoff
+        ]
+        if active:
+            failures[key] = active
+        else:
+            failures.pop(key, None)
+        return active
+
+    @staticmethod
+    def _active_block(blocked_until, key, now):
+        until = blocked_until.get(key)
+        if until is not None and until <= now:
+            blocked_until.pop(key, None)
+            return None
+        return until
+
+    @staticmethod
+    def _retry_after(until, now):
+        return max(1, math.ceil((until - now).total_seconds()))
+
+    def _cleanup(self, now):
+        if now < self._next_cleanup:
+            return
+
+        cutoff = now - LOGIN_FAILURE_WINDOW
+        for key in tuple(self._pair_failures):
+            self._active_failures(self._pair_failures, key, cutoff)
+        for key in tuple(self._pair_blocked_until):
+            self._active_block(self._pair_blocked_until, key, now)
+        self._next_cleanup = now + timedelta(minutes=1)
+
+    def retry_after(self, identifier, ip_address):
+        key = (identifier, ip_address)
+        with self._lock:
+            now = self._clock()
+            self._cleanup(now)
+            until = self._active_block(self._pair_blocked_until, key, now)
+            return self._retry_after(until, now) if until is not None else None
+
+    def record_failure(self, identifier, ip_address):
+        key = (identifier, ip_address)
+        with self._lock:
+            now = self._clock()
+            self._cleanup(now)
+            until = self._active_block(self._pair_blocked_until, key, now)
+            if until is not None:
+                return self._retry_after(until, now)
+
+            cutoff = now - LOGIN_FAILURE_WINDOW
+            failures = self._active_failures(self._pair_failures, key, cutoff)
+            failures.append(now)
+            self._pair_failures[key] = failures
+            if len(failures) >= LOGIN_IDENTIFIER_FAILURE_LIMIT:
+                self._pair_blocked_until[key] = now + LOGIN_THROTTLE_DURATION
+            return None
+
+    def record_success(self, identifier, ip_address):
+        key = (identifier, ip_address)
+        with self._lock:
+            self._pair_failures.pop(key, None)
+            self._pair_blocked_until.pop(key, None)
+
+
+LOGIN_ATTEMPT_LIMITER = LoginAttemptLimiter()
 
 
 def normalize_email(value):
@@ -153,30 +290,169 @@ def normalize_email(value):
 
 
 def has_active_bookings(database, slot_id):
-    # The booking migration belongs to the booking API. Until it lands there
-    # cannot be application-created bookings in this database.
-    if not database.execute(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bookings'"
-    ).fetchone():
-        return False
     return database.execute(
         "SELECT 1 FROM bookings WHERE availability_id = ? AND status IN ('pending', 'approved') LIMIT 1",
         (slot_id,),
     ).fetchone() is not None
 
 
+def booking_payload(booking):
+    return {
+        "id": booking["id"],
+        "teacherId": booking["teacher_id"],
+        "studentId": booking["student_id"],
+        "availabilityId": booking["availability_id"],
+        "startTime": booking["start_time"],
+        "endTime": booking["end_time"],
+        "status": booking["status"],
+    }
+
+
+def transition_booking_status(database, booking_id, actor, target_status):
+    database.execute("BEGIN IMMEDIATE")
+    booking = database.execute(
+        "SELECT * FROM bookings WHERE id = ?", (booking_id,)
+    ).fetchone()
+    if booking is None:
+        return 404, {"code": "not_found", "message": "Booking not found."}
+    if target_status == "cancelled":
+        is_participant = (
+            (actor["role"] == "teacher" and actor["id"] == booking["teacher_id"])
+            or (actor["role"] == "student" and actor["id"] == booking["student_id"])
+        )
+        if not is_participant:
+            return 403, {"code": "forbidden", "message": "Only booking participants can cancel this lesson."}
+        if booking["status"] not in {"pending", "approved"} or booking["start_time"] <= utc_storage(utc_now()):
+            return 409, {"code": "conflict", "message": "Only pending or approved lessons can be cancelled before they start."}
+    else:
+        if actor["role"] != "teacher" or booking["teacher_id"] != actor["id"]:
+            return 403, {"code": "forbidden", "message": "Only the owning teacher can change this status."}
+        if booking["status"] != "pending" or target_status not in {"approved", "rejected"}:
+            return 409, {"code": "conflict", "message": "This booking cannot transition to that status."}
+
+    if target_status == "approved":
+        slot = database.execute(
+            """
+            SELECT teacher_id, start_time, end_time
+            FROM availability
+            WHERE id = ? AND teacher_id = ? AND deleted_at IS NULL
+            """,
+            (booking["availability_id"], booking["teacher_id"]),
+        ).fetchone()
+        if (
+            slot is None
+            or slot["start_time"] != booking["start_time"]
+            or slot["end_time"] != booking["end_time"]
+        ):
+            return 409, {"code": "conflict", "message": "The requested slot is no longer available."}
+        overlap = database.execute(
+            """
+            SELECT 1 FROM bookings
+            WHERE teacher_id = ? AND status = 'approved' AND id != ?
+              AND start_time < ? AND end_time > ?
+            LIMIT 1
+            """,
+            (booking["teacher_id"], booking_id, booking["end_time"], booking["start_time"]),
+        ).fetchone()
+        if overlap is not None:
+            return 409, {"code": "conflict", "message": "This approval overlaps another lesson."}
+
+    database.execute("UPDATE bookings SET status = ? WHERE id = ?", (target_status, booking_id))
+    updated = database.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    return 200, booking_payload(updated)
+
+
 class TutorBridgeHandler(SimpleHTTPRequestHandler):
+    ALLOWED_STATIC_PATHS = {
+        "/",
+        "/login.html",
+        "/register.html",
+        "/style.css",
+        "/script.js",
+        "/workspace.html",
+        "/workspace.js",
+        "/workspace.css",
+        "/teacher_main_page.html",
+        "/teacher_courses.html",
+        "/teacher_schedule.html",
+        "/teacher_students.html",
+        "/teacher_announcements.html",
+        "/teacher_materials.html",
+        "/student_main_page.html",
+        "/courses.html",
+        "/schedule.html",
+        "/announcements.html",
+        "/documents.html",
+    }
+
     def do_GET(self):
-        path = urlparse(self.path).path
-        if path == "/api/v1/users/me":
+        parsed_url = urlparse(self.path)
+        if parsed_url.path == "/api/v1/users/me":
             self.get_current_user()
             return
-        if path in ("/api/v1/teachers/me/students", "/api/v1/students/me/teachers"):
-            self.list_connections("teacher" if path.endswith("/students") else "student")
+        if parsed_url.path == "/api/v1/bookings":
+            self.list_bookings()
             return
-        super().do_GET()
+        if parsed_url.path == "/api/v1/availability":
+            self.list_availability(parsed_url.query)
+            return
+        if parsed_url.path in ("/api/v1/teachers/me/students", "/api/v1/students/me/teachers"):
+            self.list_connections("teacher" if parsed_url.path.endswith("/students") else "student")
+            return
+        self.serve_static(parsed_url.path)
 
-    def send_json(self, status, payload):
+    def do_HEAD(self):
+        parsed_url = urlparse(self.path)
+        self.serve_static(parsed_url.path, include_body=False)
+
+    def serve_static(self, request_path, include_body=True):
+        try:
+            decoded_path = unquote(request_path)
+        except (TypeError, UnicodeDecodeError):
+            decoded_path = ""
+        if ("\x00" in decoded_path or "\\" in decoded_path
+                or decoded_path != posixpath.normpath(decoded_path)):
+            if include_body:
+                self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            else:
+                self.send_status_only(404)
+            return
+        if decoded_path not in self.ALLOWED_STATIC_PATHS:
+            if include_body:
+                self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            else:
+                self.send_status_only(404)
+            return
+
+        relative_path = "login.html" if decoded_path == "/" else decoded_path.lstrip("/")
+        file_path = ROOT / relative_path
+        if not file_path.is_file():
+            if include_body:
+                self.send_json(404, {"code": "not_found", "message": "Sayfa bulunamadı."})
+            else:
+                self.send_status_only(404)
+            return
+
+        content = file_path.read_bytes()
+        content_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/"):
+            content_type += "; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if include_body:
+            self.wfile.write(content)
+
+    def send_status_only(self, status):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def send_json(self, status, payload, extra_headers=None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -184,9 +460,27 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def send_login_error(self, retry_after=None):
+        if retry_after is None:
+            self.send_json(
+                401,
+                {"code": "unauthorized", "message": "E-posta veya şifre hatalı."},
+            )
+        else:
+            self.send_json(
+                429,
+                {
+                    "code": "too_many_attempts",
+                    "message": "Giriş denemeleri geçici olarak sınırlandı.",
+                },
+                {"Retry-After": str(retry_after)},
+            )
 
     def do_OPTIONS(self):
         self.send_no_content()
@@ -196,7 +490,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.end_headers()
 
 
@@ -230,15 +524,109 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         user = self.authenticated_user()
         if user is None:
             return
-
         self.send_json(
             200,
             {"id": user["id"], "name": user["name"], "email": user["email"], "role": user["role"]},
         )
 
+    def list_availability(self, query):
+        user = self.session_user()
+        if user is None:
+            return
+        try:
+            teacher_id, start, end = parse_availability_filters(query)
+        except ValueError as error:
+            self.send_json(400, {"code": "invalid_input", "message": str(error)})
+            return
+
+        with closing(connect_database()) as database:
+            teacher = database.execute(
+                "SELECT id FROM users WHERE id = ? AND role = 'teacher'", (teacher_id,)
+            ).fetchone()
+            if teacher is None:
+                self.send_json(404, {"code": "not_found", "message": "Teacher not found."})
+                return
+
+            if user["role"] == "teacher":
+                if user["id"] != teacher_id:
+                    self.send_json(403, {"code": "forbidden", "message": "You may only view your own availability."})
+                    return
+            else:
+                relationships_exist = database.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'relationships'"
+                ).fetchone()
+                if relationships_exist is None:
+                    self.send_json(503, {
+                        "code": "dependency_unavailable",
+                        "message": "The connection schema is not installed.",
+                    })
+                    return
+                connected = database.execute(
+                    "SELECT 1 FROM relationships WHERE teacher_id = ? AND student_id = ?",
+                    (teacher_id, user["id"]),
+                ).fetchone()
+                if connected is None:
+                    self.send_json(403, {"code": "forbidden", "message": "You are not connected to this teacher."})
+                    return
+
+            bookings_exist = database.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bookings'"
+            ).fetchone()
+            if bookings_exist is None:
+                self.send_json(503, {
+                    "code": "dependency_unavailable",
+                    "message": "The booking schema is not installed.",
+                })
+                return
+
+            conditions = [
+                "a.teacher_id = ?",
+                "a.deleted_at IS NULL",
+                "a.start_time > ?",
+            ]
+            parameters = [teacher_id, utc_storage(utc_now())]
+            if start is not None:
+                conditions.append("a.end_time > ?")
+                parameters.append(utc_storage(start))
+            if end is not None:
+                conditions.append("a.start_time < ?")
+                parameters.append(utc_storage(end))
+            conditions.append(
+                """
+                NOT EXISTS (
+                    SELECT 1 FROM bookings b
+                    WHERE b.teacher_id = a.teacher_id
+                      AND b.status = 'approved'
+                      AND b.start_time < a.end_time
+                      AND b.end_time > a.start_time
+                )
+                """
+            )
+            slots = database.execute(
+                f"""
+                SELECT a.id, a.teacher_id AS teacherId,
+                       a.start_time AS startTime, a.end_time AS endTime
+                FROM availability a
+                WHERE {" AND ".join(conditions)}
+                ORDER BY a.start_time, a.id
+                LIMIT 200
+                """,
+                parameters,
+            ).fetchall()
+        self.send_json(200, {"items": [dict(slot) for slot in slots]})
+
     def session_user(self):
         """Compatibility guard for domain modules using the earlier helper name."""
         return self.authenticated_user()
+
+    def booking_user(self, role=None):
+        user = self.session_user()
+        if user is None:
+            return None
+        if role is not None and user["role"] != role:
+            self.send_json(403, {"code": "forbidden", "message": f"{role.capitalize()} access is required."})
+            return None
+        return user
 
     def read_json(self):
         try:
@@ -265,8 +653,19 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.accept_invitation()
         elif path == "/api/v1/availability":
             self.create_availability()
+        elif path == "/api/v1/bookings":
+            self.create_booking()
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint bulunamadı."})
+
+    def do_PATCH(self):
+        path = urlparse(self.path).path
+        prefix = "/api/v1/bookings/"
+        suffix = "/status"
+        if path.startswith(prefix) and path.endswith(suffix):
+            self.change_booking_status(path[len(prefix):-len(suffix)])
+        else:
+            self.send_json(404, {"code": "not_found", "message": "Endpoint not found."})
 
     def availability_teacher(self):
         user = self.authenticated_user("teacher")
@@ -280,6 +679,169 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint not found."})
 
+    def create_booking(self):
+        student = self.booking_user("student")
+        if student is None:
+            return
+        data = self.read_json()
+        if not isinstance(data, dict) or data.keys() != {"availabilityId"}:
+            self.send_json(400, {"code": "invalid_input", "message": "Supply only availabilityId."})
+            return
+        raw_slot_id = data["availabilityId"]
+        if not isinstance(raw_slot_id, str):
+            self.send_json(400, {"code": "invalid_input", "message": "availabilityId must be a UUID."})
+            return
+        try:
+            slot_id = str(uuid.UUID(raw_slot_id))
+            if slot_id != raw_slot_id.lower():
+                raise ValueError
+        except ValueError:
+            self.send_json(400, {"code": "invalid_input", "message": "availabilityId must be a UUID."})
+            return
+
+        with closing(connect_database()) as database, database:
+            database.execute("BEGIN IMMEDIATE")
+            slot = database.execute(
+                """
+                SELECT id, teacher_id, start_time, end_time, deleted_at
+                FROM availability WHERE id = ?
+                """,
+                (slot_id,),
+            ).fetchone()
+            relationships_exist = database.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'relationships'"
+            ).fetchone()
+            if slot is None:
+                status, payload = 404, {"code": "not_found", "message": "Availability not found."}
+            elif not relationships_exist:
+                status, payload = 503, {
+                    "code": "dependency_unavailable",
+                    "message": "The connection schema is not installed; booking requests are temporarily unavailable.",
+                }
+            elif slot["deleted_at"] is not None or slot["start_time"] <= utc_storage(utc_now()):
+                status, payload = 409, {"code": "conflict", "message": "This slot is no longer available."}
+            elif database.execute(
+                """
+                SELECT 1 FROM relationships
+                WHERE teacher_id = ? AND student_id = ?
+                """,
+                (slot["teacher_id"], student["id"]),
+            ).fetchone() is None:
+                status, payload = 403, {"code": "forbidden", "message": "You are not connected to this teacher."}
+            elif database.execute(
+                """
+                SELECT 1 FROM bookings
+                WHERE student_id = ? AND availability_id = ? AND status IN ('pending', 'approved')
+                LIMIT 1
+                """,
+                (student["id"], slot_id),
+            ).fetchone():
+                status, payload = 409, {"code": "conflict", "message": "You already have an active request for this slot."}
+            elif database.execute(
+                """
+                SELECT 1 FROM bookings
+                WHERE teacher_id = ? AND status = 'approved'
+                  AND start_time < ? AND end_time > ?
+                LIMIT 1
+                """,
+                (slot["teacher_id"], slot["end_time"], slot["start_time"]),
+            ).fetchone():
+                status, payload = 409, {"code": "conflict", "message": "This slot overlaps an approved lesson."}
+            else:
+                booking_id = str(uuid.uuid4())
+                database.execute(
+                    """
+                    INSERT INTO bookings
+                        (id, teacher_id, student_id, availability_id, start_time, end_time, status)
+                    VALUES (?, ?, ?, ?, ?, ?, 'pending')
+                    """,
+                    (
+                        booking_id,
+                        slot["teacher_id"],
+                        student["id"],
+                        slot["id"],
+                        slot["start_time"],
+                        slot["end_time"],
+                    ),
+                )
+                status = 201
+                payload = booking_payload(database.execute(
+                    "SELECT * FROM bookings WHERE id = ?", (booking_id,)
+                ).fetchone())
+        self.send_json(status, payload)
+
+    def parse_booking_id(self, raw_booking_id):
+        try:
+            booking_id = str(uuid.UUID(raw_booking_id))
+            if booking_id != raw_booking_id.lower():
+                raise ValueError
+            return booking_id
+        except (ValueError, AttributeError):
+            self.send_json(400, {"code": "invalid_input", "message": "Booking ID must be a UUID."})
+            return None
+
+    def list_bookings(self):
+        user = self.booking_user()
+        if user is None:
+            return
+        query = urlparse(self.path).query
+        try:
+            filters = parse_qs(query, keep_blank_values=True, strict_parsing=True)
+            if set(filters) - {"from", "to", "status"} or any(len(values) != 1 for values in filters.values()):
+                raise ValueError
+            start = parse_api_datetime(filters["from"][0], "from") if "from" in filters else None
+            end = parse_api_datetime(filters["to"][0], "to") if "to" in filters else None
+            booking_status = filters.get("status", [None])[0]
+            if booking_status is not None and booking_status not in BOOKING_STATUSES:
+                raise ValueError("status must be a valid booking status.")
+            if start is not None and end is not None and start >= end:
+                raise ValueError("from must be earlier than to.")
+        except ValueError as error:
+            message = str(error) or "Invalid booking filters."
+            self.send_json(400, {"code": "invalid_input", "message": message})
+            return
+
+        conditions = ["(teacher_id = ? OR student_id = ?)"]
+        parameters = [user["id"], user["id"]]
+        if start is not None:
+            conditions.append("end_time > ?")
+            parameters.append(utc_storage(start))
+        if end is not None:
+            conditions.append("start_time < ?")
+            parameters.append(utc_storage(end))
+        if booking_status is not None:
+            conditions.append("status = ?")
+            parameters.append(booking_status)
+        with closing(connect_database()) as database:
+            bookings = database.execute(
+                f"""
+                SELECT id, teacher_id, student_id, availability_id, start_time, end_time, status
+                FROM bookings WHERE {' AND '.join(conditions)}
+                ORDER BY start_time, id
+                LIMIT 200
+                """,
+                parameters,
+            ).fetchall()
+        self.send_json(200, {"items": [booking_payload(booking) for booking in bookings]})
+
+    def change_booking_status(self, raw_booking_id):
+        actor = self.booking_user()
+        if actor is None:
+            return
+        booking_id = self.parse_booking_id(raw_booking_id)
+        if booking_id is None:
+            return
+        data = self.read_json()
+        if not isinstance(data, dict) or data.keys() != {"status"}:
+            self.send_json(400, {"code": "invalid_input", "message": "Supply only status."})
+            return
+        target_status = data["status"]
+        if not isinstance(target_status, str) or target_status not in BOOKING_STATUSES:
+            self.send_json(400, {"code": "invalid_input", "message": "status must be a valid booking status."})
+            return
+        with closing(connect_database()) as database, database:
+            status, payload = transition_booking_status(database, booking_id, actor, target_status)
+        self.send_json(status, payload)
 
     def create_availability(self):
         teacher_id = self.availability_teacher()
@@ -509,6 +1071,11 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.send_json(400, {"code": "invalid_input", "message": "Geçersiz giriş bilgileri."})
             return
         email = email.strip().lower()
+        ip_address = self.client_address[0]
+        retry_after = LOGIN_ATTEMPT_LIMITER.retry_after(email, ip_address)
+        if retry_after is not None:
+            self.send_login_error(retry_after)
+            return
 
         with closing(connect_database()) as database, database:
             user = database.execute(
@@ -516,11 +1083,11 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 (email,),
             ).fetchone()
 
-            if user is None or not verify_password(password, user["password_hash"]):
-                self.send_json(
-                    401,
-                    {"code": "unauthorized", "message": "E-posta veya şifre hatalı."},
-                )
+            password_hash = user["password_hash"] if user is not None else DUMMY_PASSWORD_HASH
+            password_valid = verify_password(password, password_hash)
+            if user is None or not password_valid:
+                retry_after = LOGIN_ATTEMPT_LIMITER.record_failure(email, ip_address)
+                self.send_login_error(retry_after)
                 return
 
             database.execute(
@@ -534,6 +1101,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 (access_token, user["id"], expires_at.isoformat()),
             )
 
+        LOGIN_ATTEMPT_LIMITER.record_success(email, ip_address)
         self.send_json(
             200,
             {
@@ -542,6 +1110,17 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 "expiresIn": 3600,
             },
         )
+
+
+class AssignmentTutorBridgeHandler(AssignmentEndpoints, TutorBridgeHandler):
+    workspace_root = ROOT
+
+    @staticmethod
+    def assignment_database():
+        return connect_database()
+
+
+TutorBridgeHandler = AssignmentTutorBridgeHandler
 
 
 if __name__ == "__main__":

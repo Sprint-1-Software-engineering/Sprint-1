@@ -1,0 +1,38 @@
+name: Windows auth smoke
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/windows-auth-smoke.yml'
+      - 'scripts/check_auth_environment.py'
+      - 'src/**'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify all 17 probes and temporary database cleanup
+        shell: pwsh
+        run: |
+          python --version
+          python scripts/check_auth_environment.py --validation-probes --report auth-smoke.json
+          $smokeExit = $LASTEXITCODE
+          Write-Host "Smoke exit code: $smokeExit"
+          if ($smokeExit -ne 0) { exit $smokeExit }
+          $report = Get-Content auth-smoke.json -Raw | ConvertFrom-Json
+          if ($report.passed -ne 17 -or $report.failed -ne 0) {
+            throw 'Expected exactly 17 passing auth smoke probes.'
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-auth-smoke
+          path: auth-smoke.json
+          if-no-files-found: warn

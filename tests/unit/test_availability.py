@@ -1,7 +1,7 @@
 import unittest
 from datetime import timezone
 
-from src.server import parse_availability_interval
+from src.server import parse_availability_filters, parse_availability_interval
 
 
 class AvailabilityIntervalTests(unittest.TestCase):
@@ -27,3 +27,26 @@ class AvailabilityIntervalTests(unittest.TestCase):
         ):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 parse_availability_interval(dict(valid, **change))
+
+    def test_parses_uuid_and_normalizes_offset_aware_filters(self):
+        teacher_id, start, end = parse_availability_filters(
+            "teacherId=11111111-1111-4111-8111-111111111111"
+            "&from=2035-06-01T10%3A00%3A00%2B03%3A00"
+            "&to=2035-06-01T08%3A00%3A00Z"
+        )
+        self.assertEqual(teacher_id, "11111111-1111-4111-8111-111111111111")
+        self.assertEqual(start.isoformat(), "2035-06-01T07:00:00+00:00")
+        self.assertEqual(end.isoformat(), "2035-06-01T08:00:00+00:00")
+
+    def test_rejects_missing_duplicate_unknown_or_invalid_filters(self):
+        for query in (
+            "",
+            "teacherId=invalid",
+            "teacherId=11111111-1111-4111-8111-111111111111&teacherId=11111111-1111-4111-8111-111111111111",
+            "teacherId=11111111-1111-4111-8111-111111111111&from=2035-06-01T07%3A00%3A00",
+            "teacherId=11111111-1111-4111-8111-111111111111&to=2035-02-30T07%3A00%3A00Z",
+            "teacherId=11111111-1111-4111-8111-111111111111&unexpected=x",
+            "teacherId=11111111-1111-4111-8111-111111111111&from=2035-06-01T08%3A00%3A00Z&to=2035-06-01T07%3A00%3A00Z",
+        ):
+            with self.subTest(query=query), self.assertRaises(ValueError):
+                parse_availability_filters(query)
