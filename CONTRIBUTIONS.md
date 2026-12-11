@@ -53,6 +53,12 @@ Validation on 8 December 2026 after syncing current `develop`: `python -m unitte
 
 Under [Issue #85](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/85), restricted static responses to an explicit frontend asset allowlist while returning 404 for server source, private/runtime files, and traversal paths. PR validation reports 44 passing unit tests, `python scripts/check_sprint2.py`, `git diff --check`, and HTTP regressions for allowed and denied paths. Evidence: [PR #92](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/92), [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/dc5a585bd58416d4749d0623311545a24ac091ac).
 
+### Sprint 2 - Runtime role-aware entry
+
+Connected the signed-in profile to role-specific entry: student accounts retain the sample student dashboard, while teacher accounts see a separate profile-only workspace that states which domain workflows are unavailable. Direct unauthenticated dashboard access returns to sign-in; profile load errors offer retry. Also fixed a registration checkbox validation handler error found during browser verification. This completes the runtime role-routing gap tracked by [T-02 / #30](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/30) and [T-15 / #61](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/61); it does not implement connection, availability, booking or assignment workflows.
+
+Validation after refreshing from `develop` at `ae1f8dc` on 8 December 2026: `python -m unittest discover -s tests` passed (143 tests), `python scripts/check_sprint2.py`, `node --check src/script.js`, and `git diff --check` passed. Existing headless Chromium registration/login/profile-routing checks for synthetic teacher/student accounts remain applicable; no new browser run was made for this sync. Evidence: [PR #94](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/94), [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/3c7472c57fd9e3b297c3ac03cb370de6e1f16dd3).
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.

@@ -83,6 +83,10 @@ The #74 cases were not run on a real desktop browser or with assistive technolog
 
 F-1 and F-6 and BUG-1 are Issues for the code and design owners. F-3 and F-4 are proposals, not violations of the current SRS, so they were opened as one proposal Issue for a team decision. F-5 is addressed by Issue #86 for the local prototype; production limits remain uncalibrated.
 
+### Re-test of F-2 - role-specific entry, 30 November 2026
+
+On the role-routing feature branch, headless Chromium registered and signed in synthetic teacher and student accounts against the local server with a temporary SQLite database. `GET /users/me` selected the teacher profile-only workspace or the existing student dashboard as appropriate. Directly opening the dashboard without a token redirected to sign-in; logout cleared the token; no browser JavaScript errors occurred. The teacher screen states that connections, availability, bookings and assignments are not implemented. This does not verify those workflows, assistive technology or a hosted deployment.
+
 ## 4. Test cases
 
 Columns: **Type** is N (normal), X (negative) or B (boundary). **Requirement** gives the FR and AC. **Story** gives the user story and its Issue. "QA suite" means the case is part of `tests/test_auth_quality.py`; "Exploratory" means it was only run in the exploratory run.
@@ -251,7 +255,7 @@ Columns: **Type** is N (normal), X (negative) or B (boundary). **Requirement** g
 
 | ID | Type | Case | Expected | Requirement | Status |
 |---|---|---|---|---|---|
-| UI-01 | N | Log in as a teacher and as a student | Each lands on their own entry screen | FR-02 AC-02.4, FR-15 AC-15.3 | Fail in a browser (F-2): a teacher and a student both land on `/main_page.html`, a student-information (OBS) sample dashboard; after the user's name is replaced, 2 of 77 text lines differ |
+| UI-01 | N | Log in as a teacher and as a student | Each lands on their own entry screen | FR-02 AC-02.4, FR-15 AC-15.3 | Initially failed at `7fccc47` (F-2); passed in the 30 November role-routing browser re-test on the feature branch. Teacher workspace is profile-only; domain workflows remain unimplemented |
 | UI-02 | X | Read the login and registration password messages | Both state 12 characters | BR-02 | Pass in a browser: registration says 12 characters; login states no minimum (empty: "&#350;ifrenizi girin.", wrong: "E-posta veya şifre hatalı.") |
 | UI-03 | N | Complete login and registration using only the keyboard | Logical Tab order, visible focus, Enter submits | NFR USE-03 | Pass in a browser: login has 8 Tab stops in logical order, register has 13 plus the radio group; every stop is `:focus-visible` and changes style on focus; keyboard-only login (type, Tab twice past the "forgot password" link, type, Enter) succeeded. Choosing an option with the arrow keys inside the radio group was not tested |
 | UI-04 | X | Trigger validation errors with a screen reader or the accessibility tree | Message text is announced | NFR USE-03 | Fail in a browser (F-3): no live region or `role` on the message; the password input has `aria-invalid="false"` and no `aria-describedby` after a server-side error. Not tested with a screen reader |
