@@ -49,3 +49,25 @@ Computer Use was unavailable for this run. The two-account browser
 scenarios, including actual file download and the competing-action and
 failed-refresh cases, remain unverified on this candidate. The candidate
 is local. #99 was still open, so #108 keeps its current base.
+
+## Combined-candidate browser run — 2026-12-11
+
+Computer Use connected to the ChatGPT in-app browser on Windows. Tested
+local candidate `f558e6e55d7b171757a6ff54b4e39de3fa8d49e8` with two
+synthetic accounts linked during HTTP setup. Both signed in through the
+normal form and landed directly in their role-specific workspace.
+
+The teacher published four future slots. The student found and requested
+all four. The stale Request lesson controls disappeared after each write
+(three, two, one, zero remaining). The teacher approved two and rejected
+one, then cancelled the fourth while pending. The student cancelled one
+approved booking. Both calendars showed one approved, one rejected, and
+two cancelled bookings after refresh.
+
+The teacher shared a synthetic PNG with the connected student. The student
+opened its details and downloaded it through the browser. The saved PNG
+matched the original by SHA-256.
+
+Browser checks still open: cancellation after the start time, competing
+actions on the same booking, and a list refresh failure after a successful
+write. #99 remained open during this run.
