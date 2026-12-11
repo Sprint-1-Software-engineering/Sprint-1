@@ -408,30 +408,51 @@ class BookingsApiTests(unittest.TestCase):
             400,
         )
 
-    def test_terminal_bookings_and_unimplemented_cancellation_do_not_change_state(self):
-        start, end = self.future_interval()
-        pending_slot = self.add_slot(start, end)
-        rejected_slot = self.add_slot(*self.future_interval(day=3))
-        cancelled_slot = self.add_slot(*self.future_interval(day=4))
-        pending_id = self.add_booking(pending_slot, STUDENT_ONE)
-        rejected_id = self.add_booking(rejected_slot, STUDENT_ONE, "rejected")
-        cancelled_id = self.add_booking(cancelled_slot, STUDENT_ONE, "cancelled")
+    def test_teacher_and_student_can_cancel_their_pending_and_approved_bookings(self):
+        for day, (actor, initial) in enumerate(
+            ((TEACHER_ONE, "pending"), (STUDENT_ONE, "approved"),
+             (TEACHER_ONE, "approved"), (STUDENT_ONE, "pending")), start=2
+        ):
+            with self.subTest(actor=actor, initial=initial):
+                slot = self.add_slot(*self.future_interval(day=day))
+                booking = self.add_booking(slot, STUDENT_ONE, initial)
+                status, result = self.change_status(booking, "cancelled", actor)
+                self.assertEqual(status, 200)
+                self.assertEqual((result["id"], result["status"]), (booking, "cancelled"))
+                self.assertEqual(self.change_status(booking, "cancelled", actor)[0], 409)
+                self.assertEqual(self.change_status(booking, "approved")[0], 409)
+                self.assertEqual(self.request("POST", "", STUDENT_ONE, {"availabilityId": slot})[0], 201)
 
-        self.assertEqual(self.change_status(pending_id, "cancelled")[0], 409)
-        self.assertEqual(self.change_status(rejected_id, "approved")[0], 409)
-        self.assertEqual(self.change_status(cancelled_id, "approved")[0], 409)
-        with closing(server.connect_database()) as db:
-            states = db.execute(
-                "SELECT id, status FROM bookings ORDER BY id"
-            ).fetchall()
-        self.assertEqual(
-            {row["id"]: row["status"] for row in states},
-            {
-                pending_id: "pending",
-                rejected_id: "rejected",
-                cancelled_id: "cancelled",
-            },
+    def test_cancellation_requires_a_booking_participant(self):
+        slot = self.add_slot(*self.future_interval())
+        booking = self.add_booking(slot, STUDENT_ONE)
+        for actor, expected in ((None, 401), (TEACHER_TWO, 403), (STUDENT_TWO, 403),
+                                (UNCONNECTED_STUDENT, 403)):
+            with self.subTest(actor=actor):
+                status, _ = self.change_status(booking, "cancelled", actor)
+                self.assertEqual(status, expected)
+        self.assertEqual(self.change_status(booking, "cancelled", STUDENT_ONE)[0], 200)
+
+    def test_cancellation_rejects_terminal_bookings_and_start_boundary(self):
+        now = server.utc_now()
+        cases = (
+            ("pending", now - timedelta(microseconds=1), 409),
+            ("approved", now, 409),
+            ("approved", now + timedelta(microseconds=1), 200),
+            ("rejected", now + timedelta(hours=1), 409),
+            ("cancelled", now + timedelta(hours=2), 409),
         )
+        for initial, start, expected in cases:
+            with self.subTest(initial=initial, start=start):
+                slot = self.add_slot(start, start + timedelta(hours=1))
+                booking = self.add_booking(slot, STUDENT_ONE, initial)
+                status, result = self.change_status(booking, "cancelled", STUDENT_ONE)
+                self.assertEqual(status, expected)
+                if expected == 409:
+                    self.assertEqual(result["code"], "conflict")
+                with closing(server.connect_database()) as db:
+                    state = db.execute("SELECT status FROM bookings WHERE id = ?", (booking,)).fetchone()
+                self.assertEqual(state["status"], initial if expected == 409 else "cancelled")
 
     def test_approval_rechecks_live_slot_and_half_open_teacher_conflicts(self):
         start, end = self.future_interval()

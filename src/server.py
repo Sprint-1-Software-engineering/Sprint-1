@@ -231,10 +231,20 @@ def transition_booking_status(database, booking_id, actor, target_status):
     ).fetchone()
     if booking is None:
         return 404, {"code": "not_found", "message": "Booking not found."}
-    if actor["role"] != "teacher" or booking["teacher_id"] != actor["id"]:
-        return 403, {"code": "forbidden", "message": "Only the owning teacher can change this status."}
-    if booking["status"] != "pending" or target_status not in {"approved", "rejected"}:
-        return 409, {"code": "conflict", "message": "This booking cannot transition to that status."}
+    if target_status == "cancelled":
+        is_participant = (
+            (actor["role"] == "teacher" and actor["id"] == booking["teacher_id"])
+            or (actor["role"] == "student" and actor["id"] == booking["student_id"])
+        )
+        if not is_participant:
+            return 403, {"code": "forbidden", "message": "Only booking participants can cancel this lesson."}
+        if booking["status"] not in {"pending", "approved"} or booking["start_time"] <= utc_storage(utc_now()):
+            return 409, {"code": "conflict", "message": "Only pending or approved lessons can be cancelled before they start."}
+    else:
+        if actor["role"] != "teacher" or booking["teacher_id"] != actor["id"]:
+            return 403, {"code": "forbidden", "message": "Only the owning teacher can change this status."}
+        if booking["status"] != "pending" or target_status not in {"approved", "rejected"}:
+            return 409, {"code": "conflict", "message": "This booking cannot transition to that status."}
 
     if target_status == "approved":
         slot = database.execute(
@@ -713,8 +723,8 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_json(200, {"items": [booking_payload(booking) for booking in bookings]})
 
     def change_booking_status(self, raw_booking_id):
-        teacher = self.booking_user()
-        if teacher is None:
+        actor = self.booking_user()
+        if actor is None:
             return
         booking_id = self.parse_booking_id(raw_booking_id)
         if booking_id is None:
@@ -728,7 +738,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.send_json(400, {"code": "invalid_input", "message": "status must be a valid booking status."})
             return
         with closing(connect_database()) as database, database:
-            status, payload = transition_booking_status(database, booking_id, teacher, target_status)
+            status, payload = transition_booking_status(database, booking_id, actor, target_status)
         self.send_json(status, payload)
 
     def create_availability(self):
