@@ -120,6 +120,15 @@ result is local-only and includes an explicit test-fixture patch for Berke; no t
 implementation or final MVP acceptance is credited to Toprak by that result. After merging
 reviewed QA PR #101 through develop into #95, the own-branch suite passed 143 tests.
 
+### Sprint 3 - Final integration, 11 December 2026
+
+Combined the existing team branches with merge commits, preserved original author history,
+resolved API and workspace conflicts, retained Kemal's English workspace, and joined the
+unit coverage, Windows smoke and independent QA checks. The integration report distinguishes
+Kemal's Windows browser results from Toprak's checks on this candidate. No teammate's
+implementation is claimed as Toprak's work. The integration PR requires teammate review
+before release; see [integration status](docs/sprint-3/Integration-and-Submission.md).
+
 ## Berat Erdem Yalçın
 Student ID: 220201052 · GitHub: [@SunsetEva](https://github.com/SunsetEva)
 Role: Quality. Responsibilities: Backend & testing; QA and acceptance criteria.
@@ -177,6 +186,16 @@ Created the [Figma design](https://www.figma.com/design/sUCAuJ5j1WEXdGBJKSc8QJ) 
 Implemented assignment upload, list, details and protected download for [#41](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/41) and [#42](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/42), and a profile-aware workspace that calls the connection, assignment and lesson APIs. See [PR #99](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/99), API commit `7e52c6c` and workspace commit `bb892d7`.
 
 Addressed review findings with bounded PNG scanline validation, a shared session guard on the combined candidate and exact workspace asset routes. The temporary candidate with [#95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95) and [#92](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/92) passed real HTTP invitation-to-download and public asset checks. Both dependencies remain separate. Lesson browser flows and coverage were not measured.
+
+### Sprint 3 - Lesson workspace and browser verification
+
+Added booking controls and the dated combined-candidate browser evidence in
+[PR #108](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/108).
+The final record at [299c3ed](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/299c3ed12920dd20053fe5273b0da2e70fc03f5c)
+reports both-role lesson decisions and cancellation, browser download hash matching,
+start-time cancellation rejection, competing actions and refresh failure recovery on
+local candidate `f558e6e`. This is Kemal's reported Windows run, not a claim that the
+same run was independently repeated by every reviewer.
 
 ## Arda Demir
 Student ID: 230201033 · GitHub: [@ardmr26](https://github.com/ardmr26)

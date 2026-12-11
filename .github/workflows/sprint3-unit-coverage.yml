@@ -37,6 +37,17 @@ jobs:
           python -m coverage report | tee coverage-report/summary.txt
         env:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      - name: Run full API and integration suite
+        run: |
+          python -m unittest discover -s tests -v
+          python -m unittest discover -s tests -p integration_assignments.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check browser JavaScript syntax
+        run: |
+          node --check src/script.js
+          node --check src/workspace.js
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

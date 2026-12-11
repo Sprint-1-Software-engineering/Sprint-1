@@ -39,15 +39,6 @@ API_DATETIME = re.compile(
 BOOKING_STATUSES = frozenset({"pending", "approved", "rejected", "cancelled"})
 
 
-def parse_api_datetime(value, field):
-    if not isinstance(value, str) or not API_DATETIME.fullmatch(value):
-        raise ValueError(f"{field} must be a date-time with a timezone.")
-    try:
-        return datetime.fromisoformat(value.upper().replace("Z", "+00:00")).astimezone(timezone.utc)
-    except (ValueError, OverflowError):
-        raise ValueError(f"{field} is not a valid date-time.") from None
-
-
 def parse_availability_interval(data):
     """Validate the request and return aware UTC endpoints."""
     if not isinstance(data, dict) or data.keys() != {"startTime", "endTime"}:

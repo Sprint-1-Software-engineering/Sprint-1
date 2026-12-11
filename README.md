@@ -14,21 +14,35 @@ A web platform for private tutors and their existing students. The first release
 - [Individual Contributions](CONTRIBUTIONS.md)
 - [MIT License](LICENSE.md)
 
-The Sprint 1 documents originated from the team's three original drafts. Historical snapshot: [v0.1.0-sprint1](https://github.com/Sprint-1-Software-engineering/Sprint-1/tree/v0.1.0-sprint1). Current Sprint 2 work remains subject to its own review and release gates.
+## Sprint 3 MVP integration candidate
 
-Validation tools stay in the repository. PR #58's local Python/SQLite authentication prototype is merged into `develop`; the complete MVP backend is not implemented. Dashboard and announcement content are sample data and are not connected to the database. PR #69 completed and merged the Sprint 2 Figma/UI-UX handoff. AI and parent features are deferred.
+The current integration branch includes registration and login, teacher/student connections,
+availability, lesson requests and decisions, participant cancellation, and protected
+assignment sharing and download. Use the English workspace for live features. The older
+academic dashboard pages contain sample data and are not the MVP entry point.
 
-## Yerel giriş ve kayıt sunucusu
+Run from the repository root with Python 3.12 or newer:
 
-Geliştirme ortamında geçici HTTP sunucusunu proje kökünde çalıştırın:
-
-```powershell
+```sh
 python src/server.py
 ```
 
-Ardından `http://127.0.0.1:8000/register.html` veya `http://127.0.0.1:8000/login.html` adresini açın. Hesaplar `data/tutorbridge.db` dosyasındaki `users` tablosuna, oturumlar geçici olarak `auth_tokens` tablosuna kaydedilir. Oturum değeri veritabanında tutulan rastgele bearer token'dır; JWT seçimi yapılmamıştır. Kayıt ve giriş minimum 12 karakterlik şifreyi doğrular.
+Open `http://127.0.0.1:8000/register.html`, create separate teacher and student accounts,
+and sign in at `http://127.0.0.1:8000/login.html`. Successful login opens the workspace.
+The teacher creates an invitation; the intended student accepts its code. The teacher
+can then publish slots and share assignments with that student.
 
-The current local auth smoke checks cover registration and login. They do not verify the complete booking, invitation or assignment workflows.
+Data is stored locally in `data/tutorbridge.db`. Use synthetic data for demonstrations.
+This standard-library HTTP server is a local MVP, without a public deployment or HTTPS.
+AI and parent features remain outside this release.
+
+- [Sprint 3 integration and submission status](docs/sprint-3/Integration-and-Submission.md)
+- [Unit coverage instructions](docs/sprint-3/Unit-Coverage.md)
+- [Kemal's browser verification](docs/sprint-3/Lesson-Workspace-Verification.md)
+- [Independent QA evidence](docs/sprint-3/Independent-Verification.md)
+
+Sprint 1 and Sprint 2 documents below describe their dated deliverables. Their earlier
+implementation-status statements do not replace the current Sprint 3 integration report.
 
 ## Sprint 2 requirements and delivery candidate
 
