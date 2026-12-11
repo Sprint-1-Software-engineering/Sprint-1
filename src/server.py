@@ -2,11 +2,13 @@ import hashlib
 import hmac
 import json
 import mimetypes
+import math
 import os
 import posixpath
 import re
 import secrets
 import sqlite3
+import threading
 import uuid
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
@@ -25,6 +27,9 @@ PROJECT_ROOT = ROOT.parent
 DATABASE_PATH = PROJECT_ROOT / "data" / "tutorbridge.db"
 EMAIL_LOCAL_PATTERN = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$")
 EMAIL_DOMAIN_PATTERN = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
+LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
+LOGIN_THROTTLE_DURATION = timedelta(minutes=15)
+LOGIN_IDENTIFIER_FAILURE_LIMIT = 5
 
 
 API_DATETIME = re.compile(
@@ -189,8 +194,90 @@ def verify_password(password, stored_hash):
         return False
 
 
+DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
+
+
 def utc_now():
     return datetime.now(timezone.utc)
+
+
+class LoginAttemptLimiter:
+    def __init__(self, clock=utc_now):
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._pair_failures = {}
+        self._pair_blocked_until = {}
+        self._next_cleanup = clock() + timedelta(minutes=1)
+
+    @staticmethod
+    def _active_failures(failures, key, cutoff):
+        active = [
+            attempted_at
+            for attempted_at in failures.get(key, ())
+            if attempted_at > cutoff
+        ]
+        if active:
+            failures[key] = active
+        else:
+            failures.pop(key, None)
+        return active
+
+    @staticmethod
+    def _active_block(blocked_until, key, now):
+        until = blocked_until.get(key)
+        if until is not None and until <= now:
+            blocked_until.pop(key, None)
+            return None
+        return until
+
+    @staticmethod
+    def _retry_after(until, now):
+        return max(1, math.ceil((until - now).total_seconds()))
+
+    def _cleanup(self, now):
+        if now < self._next_cleanup:
+            return
+
+        cutoff = now - LOGIN_FAILURE_WINDOW
+        for key in tuple(self._pair_failures):
+            self._active_failures(self._pair_failures, key, cutoff)
+        for key in tuple(self._pair_blocked_until):
+            self._active_block(self._pair_blocked_until, key, now)
+        self._next_cleanup = now + timedelta(minutes=1)
+
+    def retry_after(self, identifier, ip_address):
+        key = (identifier, ip_address)
+        with self._lock:
+            now = self._clock()
+            self._cleanup(now)
+            until = self._active_block(self._pair_blocked_until, key, now)
+            return self._retry_after(until, now) if until is not None else None
+
+    def record_failure(self, identifier, ip_address):
+        key = (identifier, ip_address)
+        with self._lock:
+            now = self._clock()
+            self._cleanup(now)
+            until = self._active_block(self._pair_blocked_until, key, now)
+            if until is not None:
+                return self._retry_after(until, now)
+
+            cutoff = now - LOGIN_FAILURE_WINDOW
+            failures = self._active_failures(self._pair_failures, key, cutoff)
+            failures.append(now)
+            self._pair_failures[key] = failures
+            if len(failures) >= LOGIN_IDENTIFIER_FAILURE_LIMIT:
+                self._pair_blocked_until[key] = now + LOGIN_THROTTLE_DURATION
+            return None
+
+    def record_success(self, identifier, ip_address):
+        key = (identifier, ip_address)
+        with self._lock:
+            self._pair_failures.pop(key, None)
+            self._pair_blocked_until.pop(key, None)
+
+
+LOGIN_ATTEMPT_LIMITER = LoginAttemptLimiter()
 
 
 def normalize_email(value):
@@ -374,7 +461,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
 
-    def send_json(self, status, payload):
+    def send_json(self, status, payload, extra_headers=None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -383,8 +470,26 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def send_login_error(self, retry_after=None):
+        if retry_after is None:
+            self.send_json(
+                401,
+                {"code": "unauthorized", "message": "E-posta veya şifre hatalı."},
+            )
+        else:
+            self.send_json(
+                429,
+                {
+                    "code": "too_many_attempts",
+                    "message": "Giriş denemeleri geçici olarak sınırlandı.",
+                },
+                {"Retry-After": str(retry_after)},
+            )
 
     def do_OPTIONS(self):
         self.send_no_content()
@@ -975,6 +1080,11 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.send_json(400, {"code": "invalid_input", "message": "Geçersiz giriş bilgileri."})
             return
         email = email.strip().lower()
+        ip_address = self.client_address[0]
+        retry_after = LOGIN_ATTEMPT_LIMITER.retry_after(email, ip_address)
+        if retry_after is not None:
+            self.send_login_error(retry_after)
+            return
 
         with closing(connect_database()) as database, database:
             user = database.execute(
@@ -982,11 +1092,11 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 (email,),
             ).fetchone()
 
-            if user is None or not verify_password(password, user["password_hash"]):
-                self.send_json(
-                    401,
-                    {"code": "unauthorized", "message": "E-posta veya şifre hatalı."},
-                )
+            password_hash = user["password_hash"] if user is not None else DUMMY_PASSWORD_HASH
+            password_valid = verify_password(password, password_hash)
+            if user is None or not password_valid:
+                retry_after = LOGIN_ATTEMPT_LIMITER.record_failure(email, ip_address)
+                self.send_login_error(retry_after)
                 return
 
             database.execute(
@@ -1000,6 +1110,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 (access_token, user["id"], expires_at.isoformat()),
             )
 
+        LOGIN_ATTEMPT_LIMITER.record_success(email, ip_address)
         self.send_json(
             200,
             {

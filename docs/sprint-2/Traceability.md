@@ -50,7 +50,7 @@ Every ID from the NFR is included below. Numeric targets, owners, environments a
 | [SEC-07](NFR-and-Quality-Measures.md) | FR-13; private files | [ASG-02 to ASG-08; size/type/path cases planned](Review-and-Test-Plan.md) |
 | [SEC-08](NFR-and-Quality-Measures.md) | All APIs; Deployment-and-Recovery.md | [Hosted HTTPS verification planned; no hosted environment](Review-and-Test-Plan.md) |
 | [SEC-09](NFR-and-Quality-Measures.md) | Static serving; proposed #75 | [O-06: source served; allowlist proposal pending](Review-and-Test-Plan.md) |
-| [SEC-10](NFR-and-Quality-Measures.md) | FR-02; proposed #75 | [O-05: no throttling; policy decision pending](Review-and-Test-Plan.md) |
+| [SEC-10](NFR-and-Quality-Measures.md) | FR-02; Issue #86 normalized-identifier/client-IP-pair cooldown | [Pair threshold, known/unknown parity, same-IP account isolation, valid-password blocking and expiry tests](Review-and-Test-Plan.md) |
 | [PERF-01](NFR-and-Quality-Measures.md) | FR-15 and future list/calendar APIs | [measure_auth_latency.py: profile baseline measured; lists planned](Review-and-Test-Plan.md) |
 | [PERF-02](NFR-and-Quality-Measures.md) | FR-01/02 | [measure_auth_latency.py: local auth baseline; proposed target not accepted](Review-and-Test-Plan.md) |
 | [PERF-03](NFR-and-Quality-Measures.md) | FR-09/10 | [Concurrent booking latency planned](Review-and-Test-Plan.md) |
