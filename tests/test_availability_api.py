@@ -12,6 +12,7 @@ from pathlib import Path
 from threading import Barrier, Thread
 from urllib.parse import urlencode
 from unittest.mock import patch
+from uuid import uuid4
 
 from src import server
 
@@ -53,17 +54,6 @@ class AvailabilityApiTests(unittest.TestCase):
                 "INSERT INTO relationships (teacher_id, student_id) VALUES (?, ?)",
                 (cls.list_teacher_id, cls.connected_student_id),
             )
-            db.execute("""
-                CREATE TABLE bookings (
-                    id TEXT PRIMARY KEY,
-                    teacher_id TEXT NOT NULL,
-                    student_id TEXT NOT NULL,
-                    availability_id TEXT NOT NULL REFERENCES availability(id),
-                    start_time TEXT NOT NULL,
-                    end_time TEXT NOT NULL,
-                    status TEXT NOT NULL
-                )
-            """)
 
         http = ThreadingHTTPServer(("127.0.0.1", 0), server.TutorBridgeHandler)
         cls.addClassCleanup(http.server_close)

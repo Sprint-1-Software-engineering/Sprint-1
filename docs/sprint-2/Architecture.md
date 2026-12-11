@@ -242,7 +242,7 @@ sequenceDiagram
 - `invitations`: teacher, normalized student email, single-use code, expiry and used state. Consume the invitation and create the relationship atomically.
 - `relationships`: teacher/student foreign keys with a unique pair constraint.
 - `availability`: teacher foreign key and timezone-aware interval; reject invalid or overlapping intervals.
-- `bookings`: student, teacher and availability references, copied UTC start/end and lifecycle status. On approval, detect overlap using `startTime < otherEnd && endTime > otherStart` within a transaction.
+- `bookings`: student, teacher and availability references, copied UTC start/end and lifecycle status. On approval, detect overlap using `startTime < otherEnd && endTime > otherStart` within a transaction. The Sprint 3 implementation boundary and relationship-schema dependency are recorded in [Booking-API-Integration.md](../sprint-3/Booking-API-Integration.md).
 - `assignments` and `assignment_files`: teacher/student scope, instructions and private storage metadata. Never expose a filesystem path or public static URL.
 
 The OpenAPI draft is the interface contract for these future operations. The implemented local prototype listens on `127.0.0.1:8000` and uses opaque database-backed bearer tokens; the contract must be reconciled with this implementation before these interfaces are treated as approved. Persist instants in UTC, retain offset-aware input validation, use foreign keys and parameterized queries, and return a resource only after checking the caller's role and ownership. Only registration, login and current-user lookup are represented as implemented in the prototype reference; the remaining API operations are planned.
