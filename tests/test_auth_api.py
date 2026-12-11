@@ -45,6 +45,31 @@ class AuthApiTests(unittest.TestCase):
         connection.close()
         return response.status, response_body
 
+    def head(self, path):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("HEAD", path)
+        response = connection.getresponse()
+        response_body = response.read()
+        headers = dict(response.getheaders())
+        connection.close()
+        return response.status, response_body, headers
+
+    def test_head_public_asset_and_private_path_policies_match_get(self):
+        for path in ("//server.py", "/server.py", "/../data/tutorbridge.db",
+                     "/data/tutorbridge.db", "/main_page.html"):
+            with self.subTest(path=path):
+                status, body, headers = self.head(path)
+                self.assertEqual(status, 404)
+                self.assertEqual(body, b"")
+                self.assertEqual(headers.get("Content-Length"), "0")
+
+        for path in ("/", "/login.html", "/workspace.html", "/workspace.js", "/workspace.css"):
+            with self.subTest(path=path):
+                status, body, headers = self.head(path)
+                self.assertEqual(status, 200)
+                self.assertEqual(body, b"")
+                self.assertGreater(int(headers["Content-Length"]), 0)
+
     def test_register_rejects_null_name(self):
         status, body = self.request("POST", "/api/v1/auth/register", {
             "name": None,

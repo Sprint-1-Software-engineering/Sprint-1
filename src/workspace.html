@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TutorBridge | Çalışma Alanı</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="workspace.css">
+</head>
+<body class="body workspace-page">
+  <main class="workspace-shell">
+    <header class="workspace-header">
+      <a class="brand" href="workspace.html">
+        <span class="brand-mark">TB</span>
+        <span><strong>TutorBridge</strong><small>Çalışma Alanı</small></span>
+      </a>
+      <div class="workspace-profile">
+        <span id="workspaceRole">Hesap doğrulanıyor</span>
+        <strong id="workspaceName"></strong>
+        <button id="workspaceLogout" type="button">Çıkış</button>
+      </div>
+    </header>
+
+    <div id="workspaceError" class="workspace-error" role="alert" tabindex="-1"></div>
+
+    <section id="teacherWorkspace" class="workspace-grid" hidden>
+      <article class="workspace-card">
+        <h1>Öğrenci daveti</h1>
+        <p>Bağlantı oluşturmak için kayıtlı öğrencinin e-postasını kullanın.</p>
+        <form id="invitationForm">
+          <label for="studentEmail">Öğrenci e-postası</label>
+          <input id="studentEmail" name="studentEmail" type="email" autocomplete="email" required>
+          <button type="submit">Davet oluştur</button>
+        </form>
+        <p id="invitationResult" class="workspace-result"></p>
+      </article>
+      <article class="workspace-card">
+        <h2>Bağlı öğrenciler</h2>
+        <div id="teacherConnections" class="workspace-list">Yükleniyor...</div>
+      </article>
+    </section>
+
+    <section id="studentWorkspace" class="workspace-grid" hidden>
+      <article class="workspace-card">
+        <h1>Davet kabulü</h1>
+        <p>Öğretmeninizin size verdiği davet kodunu girin.</p>
+        <form id="acceptInvitationForm">
+          <label for="invitationCode">Davet kodu</label>
+          <input id="invitationCode" name="invitationCode" autocomplete="off" required>
+          <button type="submit">Davet kabulü</button>
+        </form>
+        <p id="acceptResult" class="workspace-result"></p>
+      </article>
+      <article class="workspace-card">
+        <h2>Bağlı öğretmenler</h2>
+        <div id="studentConnections" class="workspace-list">Yükleniyor...</div>
+      </article>
+    </section>
+  </main>
+  <script src="workspace.js"></script>
+</body>
+</html>
