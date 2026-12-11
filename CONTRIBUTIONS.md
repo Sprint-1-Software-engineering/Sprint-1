@@ -49,6 +49,10 @@ Updated the single-process prototype to scope temporary login throttling to the 
 
 Validation on 8 December 2026 after syncing current `develop`: `python -m unittest tests.test_auth_quality tests.unit.test_account_boundaries` passed (46 tests); `python -m unittest discover -s tests` passed (122 tests); `python scripts/check_sprint2.py` passed. Deterministic tests cover `Retry-After`, expiry, known/unknown-account parity, same-IP account isolation, successful-login recovery and valid credentials during an active pair cooldown. No browser result or coverage percentage is claimed. Evidence: [PR #93](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/93).
 
+### Sprint 3 - Static asset allowlist
+
+Under [Issue #85](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/85), restricted static responses to an explicit frontend asset allowlist while returning 404 for server source, private/runtime files, and traversal paths. PR validation reports 44 passing unit tests, `python scripts/check_sprint2.py`, `git diff --check`, and HTTP regressions for allowed and denied paths. Evidence: [PR #92](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/92), [implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/dc5a585bd58416d4749d0623311545a24ac091ac).
+
 ## Toprak Daldal
 Student ID: 260201315 · GitHub: [@toprakdaldal](https://github.com/toprakdaldal)
 Role: Product. Responsibilities: Backend & frontend; scope and backlog.

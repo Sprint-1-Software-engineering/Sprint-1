@@ -24,7 +24,7 @@ Open `http://127.0.0.1:8000/register.html`, then `login.html`. Use synthetic acc
 
 Startup creates `data/tutorbridge.db` outside the served `src` directory, with users and auth_tokens. Accounts persist across restart. A successful login replaces earlier tokens for that account; expiry is one hour. Logout removes the browser token only; server revocation is not implemented. Never commit the database, tokens, uploads or backups. For a disposable demo reset, stop the server and move its DB to private backup storage. Do not reset real data.
 
-Implemented operations are registration, login and own profile. Connections, availability, bookings and assignments are planned. Both roles currently reach the same sample student dashboard (#61); Figma has separate designed role routes. The dashboard does not show live lesson or assignment data. Field error announcements, serving only frontend assets and login throttling are planned Sprint 3 work (#75). API source is currently accessible through `/server.py`; the source is also public in GitHub. No hosted-security or full-MVP acceptance is claimed.
+Implemented operations are registration, login and own profile. Connections, availability, bookings and assignments are planned. Both roles currently reach the same sample student dashboard (#61); Figma has separate designed role routes. The dashboard does not show live lesson or assignment data. Field error announcements are tracked by #84, allowlisted frontend-only static serving by #85, and login throttling by #86. The local HTTP server returns 404 for `/server.py` and unallowlisted private, runtime and traversal paths; the source remains public in GitHub. No hosted-security or full-MVP acceptance is claimed.
 
 ## Repeatable checks
 
