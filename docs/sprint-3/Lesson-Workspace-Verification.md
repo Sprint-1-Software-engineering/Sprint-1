@@ -71,3 +71,27 @@ matched the original by SHA-256.
 Browser checks still open: cancellation after the start time, competing
 actions on the same booking, and a list refresh failure after a successful
 write. #99 remained open during this run.
+
+## Booking edge cases — 2026-12-11
+
+Tested local candidate `f558e6e55d7b171757a6ff54b4e39de3fa8d49e8`
+on Windows in the ChatGPT in-app browser through Computer Use. Two
+synthetic bookings were seeded in a disposable SQLite database. A
+temporary server wrapper outside the repository delayed the future
+booking PATCH for six seconds and failed its first calendar refresh.
+
+- Started lesson: the approved booking remained approved in the teacher
+  calendar and had no Cancel booking button, before and after reload.
+  A separate authenticated HTTP cancellation returned 409, and SQLite
+  still held the approved status.
+- Competing actions: Approve, Reject, and Cancel booking were disabled
+  while approval was pending. A browser click on Reject was blocked.
+  The server received exactly one PATCH for that booking.
+- Refresh recovery: approval returned 200 and the next calendar GET
+  returned an injected 503. The UI displayed “Booking approved. Select
+  Apply filters to reload the calendar.” with no error alert. Applying
+  filters again returned 200 and showed the approved booking. The
+  server log showed no repeat PATCH.
+
+All three checks passed. The test harness and fault injection were kept
+outside the product code.
