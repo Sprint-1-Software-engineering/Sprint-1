@@ -14,6 +14,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+if __name__ == "__main__" and not __package__:
+    from assignments import AssignmentEndpoints, SCHEMA
+else:
+    from src.assignments import AssignmentEndpoints, SCHEMA
+
 
 ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = ROOT.parent
@@ -160,6 +165,7 @@ def initialize_database():
             );
             """
         )
+        database.executescript(SCHEMA)
 
 
 def hash_password(password):
@@ -1002,6 +1008,17 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 "expiresIn": 3600,
             },
         )
+
+
+class AssignmentTutorBridgeHandler(AssignmentEndpoints, TutorBridgeHandler):
+    workspace_root = ROOT
+
+    @staticmethod
+    def assignment_database():
+        return connect_database()
+
+
+TutorBridgeHandler = AssignmentTutorBridgeHandler
 
 
 if __name__ == "__main__":
