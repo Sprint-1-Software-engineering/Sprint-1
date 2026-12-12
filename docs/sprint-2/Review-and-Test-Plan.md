@@ -77,11 +77,15 @@ The #74 cases were not run on a real desktop browser or with assistive technolog
 | F-1 | Login form states a 6-character minimum; registration and API require 12 | Low | Static finding. Issue [#74](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/74) (see [NFR](NFR-and-Quality-Measures.md) USE-04). PR #79 removed the 6-character check; browser re-test at `7fccc47` passed (empty password, wrong short password, correct password); Issue closed |
 | F-2 | Login redirects every role to `main_page.html`; no role routing found | Medium | Static finding, covered by US-15 / [#60](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/60) and T-15 / [#61](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/61); confirmed in a browser at `7fccc47` (comment on #61): both roles land on `/main_page.html`, the "Öğrenci Bilgi Sistemi" dashboard |
 | F-3 | Form error messages are not announced (no `aria-live` or `aria-describedby`) | Low | Static finding, confirmed in a browser (the message has no `role` or `aria-live`; the password input has `aria-invalid="false"` after a server-side error). Proposal Issue [#75](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/75), awaiting a team decision |
-| F-4 | `GET /server.py` is served by the static handler | Low | Observation. Proposal Issue [#75](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/75). A `GET` to an unknown API path returning an HTML 404 has no Issue |
-| F-5 | No limit on repeated failed logins | Low | Observation; scope decision needed (NFR SEC-10). Proposal Issue [#75](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/75) |
+| F-4 | `GET /server.py` was served by the static handler | Low | Fixed in the Issue [#85](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/85) change: only allowlisted frontend assets are served; HTTP regressions cover source, private/runtime and traversal paths |
+| F-5 | No limit on repeated failed logins | Low | Addressed for the local prototype by Issue [#86](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/86): normalized-identifier/client-IP-pair cooldown, generic 401/429 responses, `Retry-After`, pair expiry, same-IP account isolation, and rejection of valid credentials during an active pair cooldown |
 | F-6 | Figma exports, naming and clarity suggestions (not defects): the loading frames `load-results` and `load-failure` look the same, so their PNG exports are byte-identical, which [Screen-Flows](ui-ux/Screen-Flows.md) explains (each "Continue demo" leads to a different outcome); unclear role field on registration; no input limits on the share-homework screen; no timezone on the request-a-lesson screen | Low | Issue [#76](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/76). Based on the exports and the flow document only; the live prototype was not opened, so no conclusion is drawn about its interactions |
 
-F-1 and F-6 and BUG-1 are Issues for the code and design owners. F-3, F-4 and F-5 are proposals, not violations of the current SRS, so they were opened as one proposal Issue for a team decision.
+F-1 and F-6 and BUG-1 are Issues for the code and design owners. F-3 and F-4 are proposals, not violations of the current SRS, so they were opened as one proposal Issue for a team decision. F-5 is addressed by Issue #86 for the local prototype; production limits remain uncalibrated.
+
+### Re-test of F-2 - role-specific entry, 30 November 2026
+
+On the role-routing feature branch, headless Chromium registered and signed in synthetic teacher and student accounts against the local server with a temporary SQLite database. `GET /users/me` selected the teacher profile-only workspace or the existing student dashboard as appropriate. Directly opening the dashboard without a token redirected to sign-in; logout cleared the token; no browser JavaScript errors occurred. The teacher screen states that connections, availability, bookings and assignments are not implemented. This does not verify those workflows, assistive technology or a hosted deployment.
 
 ## 4. Test cases
 
@@ -242,8 +246,8 @@ Columns: **Type** is N (normal), X (negative) or B (boundary). **Requirement** g
 | O-02 | `POST /api/v1/users/me` returns a JSON 404 | REL-03 |
 | O-03 | `GET /api/v1/auth/login` returns an HTML 404 | REL-03 |
 | O-04 | `Access-Control-Allow-Origin: *` is sent on API responses | SEC-02 |
-| O-05 | 12 consecutive wrong passwords for one account all returned 401 | SEC-10 |
-| O-06 | `GET /server.py` returned 200; `GET /tutorbridge.db`, `/../data/tutorbridge.db` and the encoded form returned 404 | SEC-09 |
+| O-05 | Initial observation: 12 consecutive wrong passwords all returned 401. Issue #86 re-test: first 5 failures for a normalized-identifier/client-IP pair return 401; subsequent attempts for that pair return 429 with `Retry-After` for 15 minutes. A valid password during cooldown remains 429, cooldown expiry restores login, and another account at the same IP remains eligible. | SEC-10 |
+| O-06 | Initial observation: `GET /server.py` returned 200; database and traversal probes returned 404. Re-test in the Issue #85 change: allowlisted frontend assets return 200; source, private/runtime and traversal paths return 404 (automated HTTP regression tests). | SEC-09 |
 | P-02 | A 3 MiB request body was read in full and then rejected by field validation (400) | REL-03 |
 | P-01 | Non-numeric `Content-Length`: no response, unhandled `ValueError`. Expected 400. Fixed in PR #79; at `7fccc47` it returns 400 on register and login. | REL-03, Issue #71 |
 
@@ -251,7 +255,7 @@ Columns: **Type** is N (normal), X (negative) or B (boundary). **Requirement** g
 
 | ID | Type | Case | Expected | Requirement | Status |
 |---|---|---|---|---|---|
-| UI-01 | N | Log in as a teacher and as a student | Each lands on their own entry screen | FR-02 AC-02.4, FR-15 AC-15.3 | Fail in a browser (F-2): a teacher and a student both land on `/main_page.html`, a student-information (OBS) sample dashboard; after the user's name is replaced, 2 of 77 text lines differ |
+| UI-01 | N | Log in as a teacher and as a student | Each lands on their own entry screen | FR-02 AC-02.4, FR-15 AC-15.3 | Initially failed at `7fccc47` (F-2); passed in the 30 November role-routing browser re-test on the feature branch. Teacher workspace is profile-only; domain workflows remain unimplemented |
 | UI-02 | X | Read the login and registration password messages | Both state 12 characters | BR-02 | Pass in a browser: registration says 12 characters; login states no minimum (empty: "&#350;ifrenizi girin.", wrong: "E-posta veya şifre hatalı.") |
 | UI-03 | N | Complete login and registration using only the keyboard | Logical Tab order, visible focus, Enter submits | NFR USE-03 | Pass in a browser: login has 8 Tab stops in logical order, register has 13 plus the radio group; every stop is `:focus-visible` and changes style on focus; keyboard-only login (type, Tab twice past the "forgot password" link, type, Enter) succeeded. Choosing an option with the arrow keys inside the radio group was not tested |
 | UI-04 | X | Trigger validation errors with a screen reader or the accessibility tree | Message text is announced | NFR USE-03 | Fail in a browser (F-3): no live region or `role` on the message; the password input has `aria-invalid="false"` and no `aria-describedby` after a server-side error. Not tested with a screen reader |

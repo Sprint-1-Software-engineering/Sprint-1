@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TutorBridge Workspace</title>
+  <link rel="stylesheet" href="workspace.css">
+  <script src="workspace.js" defer></script>
+</head>
+<body>
+  <header><a href="workspace.html">TutorBridge</a><span id="identity"></span></header>
+  <main>
+    <h1>Your workspace</h1>
+    <p id="session" role="status">Loading your profile…</p>
+    <a id="sign-in" href="login.html" hidden>Sign in again</a>
+    <button id="retry-profile" hidden>Retry</button>
+    <div id="workspace" hidden>
+      <nav aria-label="Workspace sections">
+        <a href="#connections">Connections</a><a href="#assignments">Assignments</a><a href="#lessons">Lessons</a>
+      </nav>
+      <section id="connections">
+        <h2>Connections</h2>
+        <form id="invite" hidden>
+          <label>Student email <input type="email" name="email" required></label>
+          <button>Create invitation</button>
+          <p role="status"></p><p role="alert" tabindex="-1"></p>
+        </form>
+        <form id="accept" hidden>
+          <label>Invitation code <input name="code" required></label>
+          <button>Accept invitation</button>
+          <p role="status"></p><p role="alert" tabindex="-1"></p>
+        </form>
+        <button id="refresh-connections">Refresh connections</button>
+        <p id="connections-state" role="status"></p><ul id="connection-list"></ul>
+      </section>
+      <section id="assignments">
+        <h2>Assignments</h2>
+        <form id="share" hidden>
+          <label>Connected student <select name="studentId" required></select></label>
+          <label>Title <input name="title" required maxlength="120"></label>
+          <label>Instructions <textarea name="instructions" maxlength="2000"></textarea></label>
+          <label>File <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
+          <p>PDF, JPEG or PNG, up to 10 MiB.</p>
+          <button>Share assignment</button>
+          <p role="status"></p><p role="alert" tabindex="-1"></p>
+        </form>
+        <button id="refresh-assignments">Refresh assignments</button>
+        <p id="assignments-state" role="status"></p><ul id="assignment-list"></ul>
+        <article id="assignment-detail" aria-live="polite"></article>
+      </section>
+      <section id="lessons">
+        <h2>Lessons</h2>
+        <p>Dates and times use your device time zone.</p>
+        <form id="publish" hidden>
+          <label>Slot starts <input type="datetime-local" name="startTime" required></label>
+          <label>Slot ends <input type="datetime-local" name="endTime" required></label>
+          <button>Publish slot</button>
+          <p role="status"></p><p role="alert" tabindex="-1"></p>
+        </form>
+        <form id="slots">
+          <label id="teacher-field">Teacher <select name="teacherId"></select></label>
+          <button>Load availability</button>
+          <p role="status"></p><p role="alert" tabindex="-1"></p>
+        </form>
+        <ul id="slot-list"></ul>
+        <form id="calendar">
+          <label>From <input type="datetime-local" name="from"></label>
+          <label>To <input type="datetime-local" name="to"></label>
+          <label>Status <select name="status">
+            <option value="">Any status</option><option>pending</option><option>approved</option>
+            <option>rejected</option><option>cancelled</option>
+          </select></label>
+          <button>Apply filters</button><button type="reset">Clear filters</button>
+          <p role="status"></p><p role="alert" tabindex="-1"></p>
+        </form>
+        <ul id="booking-list"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

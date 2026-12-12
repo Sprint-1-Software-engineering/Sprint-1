@@ -39,7 +39,7 @@ The target uses a browser client, an HTTP API under one selected base URL, datab
 - **BR-08 - Cancellation and deletion.** Either participant may cancel pending/approved lessons strictly before startTime. Rejected/cancelled are terminal. Slots with pending/approved bookings cannot be deleted; permitted bookings must be cancelled first.
 - **BR-09 - Files.** Accept actual PDF/JPEG/PNG content up to 10485760 bytes (10 MiB). Check content type, sanitize names and keep stored files outside public static paths. Authorize metadata and download independently; an opaque id does not replace authorization.
 - **BR-10 - Lists.** Return only permitted records, at most 200 per response. Connections sort by name, slots/bookings by startTime and assignments newest first. Valid empty lists return 200, not an error. No pagination or full results above the cap are promised.
-- **BR-11 - HTTP errors.** Use the operation's documented response codes and JSON {code, message}. 400: invalid input; 401: missing/invalid/expired credentials; 403: authenticated but forbidden; 404: missing referenced resource where documented; 409: duplicate/state/time conflict; 413/415: oversized/unsupported assignment. Failures must not leave a partially created domain record. Success bodies match the current OpenAPI schemas; 204 has no body.
+- **BR-11 - HTTP errors.** Use the operation's documented response codes and JSON {code, message}. 400: invalid input; 401: missing/invalid/expired credentials; 403: authenticated but forbidden; 404: missing referenced resource where documented; 409: duplicate/state/time conflict; 413/415: oversized/unsupported assignment; 503: a required integration schema is unavailable. Failures must not leave a partially created domain record. Success bodies match the current OpenAPI schemas; 204 has no body.
 - **BR-12 - Client behavior.** Identify the signed-in account from its profile, route by its stored role and provide visible success/error/empty/loading states. Demo data and unimplemented links must be identified. A static student OBS page is not evidence of teacher/student lesson and assignment workflows.
 
 ### Booking state transitions
@@ -88,7 +88,7 @@ Contract operation(s): `POST /auth/login`.
 - **AC-02.1:** Valid credentials return 200 with a bearer accessToken, tokenType Bearer and expiresIn 3600; the token identifies the account and its stored role.
 - **AC-02.2:** Incorrect credentials return generic 401 without identifying which credential was wrong; malformed input returns 400.
 - **AC-02.3:** Protected operations reject missing, malformed, unknown and expired credentials with 401. The session is invalid at its expiry time.
-- **AC-02.4:** The client uses the authenticated profile to select the teacher or student journey; neither role is silently treated as the other. This UI requirement remains unaccepted in PR #58.
+- **AC-02.4:** The client uses the authenticated profile to select the teacher or student journey; neither role is silently treated as the other. Runtime role routing is tracked separately under T-15 / #61 because the initial auth implementation did not include it.
 
 <a id="fr-03"></a>
 <a id="fr-03"></a>

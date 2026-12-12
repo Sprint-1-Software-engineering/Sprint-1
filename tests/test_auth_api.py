@@ -45,6 +45,73 @@ class AuthApiTests(unittest.TestCase):
         connection.close()
         return response.status, response_body
 
+    def head(self, path):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("HEAD", path)
+        response = connection.getresponse()
+        response_body = response.read()
+        headers = dict(response.getheaders())
+        connection.close()
+        return response.status, response_body, headers
+
+    def test_head_public_asset_and_private_path_policies_match_get(self):
+        for path in ("//server.py", "/server.py", "/../data/tutorbridge.db",
+                     "/data/tutorbridge.db", "/main_page.html"):
+            with self.subTest(path=path):
+                status, body, headers = self.head(path)
+                self.assertEqual(status, 404)
+                self.assertEqual(body, b"")
+                self.assertEqual(headers.get("Content-Length"), "0")
+
+        for path in ("/", "/login.html", "/workspace.html", "/workspace.js", "/workspace.css"):
+            with self.subTest(path=path):
+                status, body, headers = self.head(path)
+                self.assertEqual(status, 200)
+                self.assertEqual(body, b"")
+                self.assertGreater(int(headers["Content-Length"]), 0)
+
+    def request_static(self, path):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        try:
+            connection.request("GET", path)
+            response = connection.getresponse()
+            return response.status, response.read()
+        finally:
+            connection.close()
+
+    def test_static_handler_serves_only_allowlisted_frontend_assets(self):
+        allowed_paths = (
+            "/",
+            "/login.html",
+            "/register.html",
+            "/workspace.html",
+            "/workspace.js",
+            "/workspace.css",
+            "/style.css",
+            "/script.js",
+        )
+        for path in allowed_paths:
+            with self.subTest(path=path):
+                status, body = self.request_static(path)
+                self.assertEqual(status, 200)
+                self.assertTrue(body)
+
+    def test_static_handler_hides_source_runtime_and_private_paths(self):
+        denied_paths = (
+            "/server.py",
+            "/data/tutorbridge.db",
+            "/../data/tutorbridge.db",
+            "/%2e%2e/data/tutorbridge.db",
+            "/__pycache__/",
+            "/.git/config",
+        )
+        for path in denied_paths:
+            with self.subTest(path=path):
+                status, body = self.request_static(path)
+                self.assertEqual(status, 404)
+                self.assertNotIn(b"class TutorBridgeHandler", body)
+                self.assertNotIn(b"SQLite format 3", body)
+
     def test_register_rejects_null_name(self):
         status, body = self.request("POST", "/api/v1/auth/register", {
             "name": None,
