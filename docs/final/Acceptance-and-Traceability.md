@@ -155,7 +155,7 @@ No new interview, user study or additional product decision is invented here.
 | Automated final integration/E2E | HTTP suites exist; no committed automated browser suite | Berat | Executed container suite, JUnit/trace artifacts and actual SHA |
 | Sonar/debt | No scan configuration or actual analysis report in baseline | Mehmet | Real export, source scope, edition/gate/debt evidence |
 | Current C4/UML/DB/deployment | Earlier architecture is a dated proposal | Mehmet | Reviewed diagrams matching final code and container |
-| Actual contribution index and jury preparation | Assignments exist; final verified records/rehearsal pending | Arda if available, with real contributors | Authored-work/review links and actual rehearsal; no backdated records |
+| Actual contribution index and jury preparation | Assignments exist; final verified records/rehearsal pending | Toprak (process takeover), with actual contributors | Authored-work/review links and actual rehearsal; no backdated records |
 | Product acceptance and release | This mapping/runbook only | Toprak | Executed cases, peer-reviewed release, current evidence and new final tag |
 
 These are source-level readiness observations, not a newly executed failure report.

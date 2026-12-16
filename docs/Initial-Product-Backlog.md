@@ -31,7 +31,7 @@ Original priorities and proposed estimates are retained. Use the
 Pending final work: Docker/recovery (Berke), same-origin UI/error readiness (Kemal),
 automated integration/E2E (Berat), actual Sonar/debt and current architecture (Mehmet),
 product acceptance/release (Toprak), and verified process/contribution/jury records
-(Arda if available, with actual contributors). These handoffs are not completed-task
+(Toprak following the process takeover, with actual contributors). These handoffs are not completed-task
 claims or a reassignment of historical authored work.
 
 ## Historical Sprint 2 refinement — 19 November 2026

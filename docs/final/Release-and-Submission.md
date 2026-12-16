@@ -13,12 +13,12 @@ one-command Docker delivery. No hosted URL is claimed.
 
 | Owner / account | Final closure output |
 | --- | --- |
-| Toprak / toprakdaldal | Product acceptance, traceability, reviewed integration/release/package |
+| Toprak / toprakdaldal | Product acceptance, traceability, process/evidence/jury preparation and reviewed release/package |
 | Berke / makucheez | Docker/run instructions, persistent volume, recovery and container CI |
 | Mehmet / mehmetalidmrcgl-hue | Actual Sonar/debt evidence and current C4/UML/DB/deployment |
 | Berat / SunsetEva | Executed automated integration/E2E reports and current unit-only coverage |
 | Kemal / kbilgisicok | Same-origin live UI, role/error/selector readiness and UI evidence |
-| Arda / ardmr26, if available | Verified contribution/process/RACI index and actual jury rehearsal |
+| Arda / ardmr26 | Team member; process authoring reassigned to Toprak, no final authored work verified yet |
 
 Student IDs and historical authored evidence remain in [CONTRIBUTIONS.md](../../CONTRIBUTIONS.md)
 and [Team Members and RACI](../Team-Members-and-RACI.md). Assigning a role is not claiming
@@ -59,3 +59,6 @@ Docker, automated browser E2E, Sonar/debt, current architecture, final acceptanc
 records still depend on the owners above. Add real reviewed paths/links when they exist;
 this document supplies no placeholder success or invented URL. The old optional #107
 preview PR is not a final release dependency. Check remote state again before integration.
+
+Current process owners and gates: [Team and Process](Team-and-Process.md),
+[Contribution Index](Contribution-Index.md) and [Submission Checklist](Submission-Checklist.md).

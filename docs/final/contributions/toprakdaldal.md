@@ -1,8 +1,8 @@
-# Toprak Daldal — final product acceptance preparation
+# Toprak Daldal — final acceptance and process preparation
 
 Student ID: 260201315. Account: [toprakdaldal](https://github.com/toprakdaldal).
-Role: Product / Requirements. Date: 16 December 2026.
-Tracking: [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114); branch `feature/final-toprak-acceptance`.
+Role: Product / Requirements and final process takeover. Date: 16 December 2026.
+Tracking: [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114) and [#116](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/116); branch `feature/final-toprak-acceptance`.
 
 ## Authored work
 
@@ -14,6 +14,16 @@ Tracking: [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issue
   and distinguishing assignment from actual implementation ownership for FR-05/07.
 - [Release/submission gates](../Release-and-Submission.md), plus a current-status pointer
   from the dated SRS. Requirement IDs/criteria and runtime behavior are unchanged.
+
+## Process preparation taken over on 16 December
+
+On 16 December I took over the planned process/evidence preparation from Arda. I authored
+[Team and Process](../Team-and-Process.md), [final RACI](../RACI.md), the verified
+[Contribution Index](../Contribution-Index.md), [Demo and Defense](../Demo-and-Defense.md)
+and [Submission Checklist](../Submission-Checklist.md). I verified original PR authors/heads,
+performed review states/URLs and evaluator access via GitHub. No new authored work,
+meetings, attendance, invitation acceptance or rehearsal is attributed to Arda or invented.
+These documents are part of my PR #115 and Issue #116, not Arda's account/activity.
 
 ## Verification and limits
 
