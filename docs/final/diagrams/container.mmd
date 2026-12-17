@@ -1,0 +1,15 @@
+C4Container
+  title TutorBridge - Container View
+  Person(teacher, "Teacher")
+  Person(student, "Student")
+  System_Boundary(tb, "TutorBridge process") {
+    Container(browser, "Browser UI", "HTML, CSS, JavaScript", "Registration, login and workspace flows")
+    Container(api, "Python HTTP application", "Python 3 standard-library server", "Authentication, authorization, API routing and domain transactions")
+    ContainerDb(db, "SQLite database", "SQLite", "Users, sessions, invitations, relationships, availability, bookings and assignment metadata")
+    Container(blob, "Assignment BLOB storage", "SQLite BLOB", "Original PDF, JPEG or PNG content")
+  }
+  Rel(teacher, browser, "Uses")
+  Rel(student, browser, "Uses")
+  Rel(browser, api, "HTTP/JSON; same origin")
+  Rel(api, db, "Parameterized SQL and transactions")
+  Rel(api, blob, "Reads/writes assignment content")
