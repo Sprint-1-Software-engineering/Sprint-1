@@ -97,21 +97,21 @@
             <legend>Giriş türü</legend>
             <div class="role-options">
               <label class="role-option">
-                <input type="radio" name="loginRole" value="teacher" required>
+                <input type="radio" name="loginRole" value="teacher" aria-describedby="loginRoleError" required>
                 <span>
                   <strong>Öğretmen</strong>
                   <small>Öğrenci ve dersleri yönetirim</small>
                 </span>
               </label>
               <label class="role-option">
-                <input type="radio" name="loginRole" value="student" required>
+                <input type="radio" name="loginRole" value="student" aria-describedby="loginRoleError" required>
                 <span>
                   <strong>Öğrenci</strong>
                   <small>Derslere ve ödevlere katılırım</small>
                 </span>
               </label>
             </div>
-            <p class="error" id="loginRoleError"></p>
+            <p class="error" id="loginRoleError" aria-live="polite"></p>
           </fieldset>
           <p class="error form-error" id="loginFormError" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
 
