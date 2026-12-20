@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    environment:
+      TUTORBRIDGE_HOST: 0.0.0.0
+      TUTORBRIDGE_PORT: "8000"
+      TUTORBRIDGE_DATABASE_PATH: /app/data/tutorbridge.db
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - tutorbridge-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/workspace.html', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 3s
+
+volumes:
+  tutorbridge-data:
