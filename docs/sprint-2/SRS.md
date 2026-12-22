@@ -1,5 +1,11 @@
 # TutorBridge - Software Requirements Specification
 
+Final-preparation note, 16 December 2026: this file retains dated Sprint 2 requirements
+and review history. Its old implementation-status paragraphs are not today's MVP status.
+See the [final FR/AC/code/test map](../final/Acceptance-and-Traceability.md) and
+[current backlog view](../Initial-Product-Backlog.md). Requirement IDs/criteria remain
+unchanged; final product acceptance waits for the actual combined Docker candidate.
+
 Version: 0.2 draft, 19 November 2026. Owner: Toprak Daldal (Product / Requirements).
 Review state: prepared for technical and quality peer review; no team or stakeholder approval is claimed.
 Tracking: [requirements task #59](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/59).

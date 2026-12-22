@@ -4,6 +4,14 @@ A web platform for private tutors and their existing students. The first release
 
 ## Documents
 
+- [Final team/process and responsibility index](docs/final/Team-and-Process.md)
+- [Final live demo and defense preparation](docs/final/Demo-and-Defense.md)
+- [Final submission checklist — completion pending](docs/final/Submission-Checklist.md)
+
+- [Final acceptance and traceability — preparation](docs/final/Acceptance-and-Traceability.md)
+- [Final product acceptance checklist — execution pending](docs/final/Acceptance-Checklist.md)
+- [Final release and submission gates](docs/final/Release-and-Submission.md)
+
 - [Project Proposal and System Vision](docs/Project-Proposal-and-System-Vision.md)
 - [System Boundary](docs/diagrams/system-boundary.svg)
 - [Roles and RACI](docs/Team-Members-and-RACI.md)

@@ -2,6 +2,11 @@
 
 Names, IDs and responsibilities follow the team document. Only linked work is recorded as completed. An assigned Issue is not completed-work evidence.
 
+Final preparation is indexed in [Contribution Index](docs/final/Contribution-Index.md).
+Toprak took over final process/evidence preparation on 16 December; this is credited in
+[Toprak's own final record](docs/final/contributions/toprakdaldal.md). Historical role
+assignments and authored-work entries below are preserved.
+
 ## Mehmet Ali Demircioğlu
 Student ID: 230201010 · GitHub: [@mehmetalidmrcgl-hue](https://github.com/mehmetalidmrcgl-hue)
 Role: Architecture. Responsibilities: Backend & frontend; architecture and API design.
