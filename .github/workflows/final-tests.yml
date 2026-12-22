@@ -37,6 +37,9 @@ jobs:
       - name: Browser E2E against the Docker app (build, start, readiness, tests, cleanup)
         if: ${{ !cancelled() }}
         run: bash tests/e2e/run_docker.sh reports
+      - name: Verify that all four suites passed at this one commit
+        if: ${{ !cancelled() }}
+        run: python tests/run_final_tests.py --require-complete --output reports
       - name: Record the tested commit
         if: ${{ !cancelled() }}
         run: |

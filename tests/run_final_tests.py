@@ -1,18 +1,24 @@
 """Run the final test suites and write one JUnit report plus one metadata file per suite.
 
     python tests/run_final_tests.py unit integration tooling e2e [--output reports] [--base-url URL]
+    python tests/run_final_tests.py --require-complete [--output reports]      (summary only)
 
 The suites are kept apart on purpose; their counts are never added together:
 
 * unit         tests/unit, no sockets or database files. Runs the CI coverage gate (unittest discovery under
                coverage, fails below 50 %) and, separately, the same tests under pytest for JUnit.
 * integration  real HTTP against an in-process server and a temporary SQLite database (list below).
-* tooling      the delivery-script checks (not HTTP, not unit).
+* tooling      the delivery-script checks and the checks of this runner (not HTTP, not unit).
 * e2e          a real browser against a running app (BASE_URL / --base-url) or a throw-away local app.
 
 Every suite writes <output>/<suite>/junit.xml and <output>/<suite>/metadata.json (command, environment,
 start and end time, commit, result, counts). The exit code is non-zero if any selected suite failed.
-No credentials are read, printed or written.
+
+summary.txt covers one commit only: the commit currently checked out. Reports from the same commit that were
+produced by separate runs are combined into one table. A report from any other commit, from a dirty working
+tree, with a failed result or with no tests is listed as "not evidence" and never counted. With
+--require-complete the exit code is also non-zero unless all four suites are present, passed and belong to
+this commit. No credentials are read, printed or written.
 """
 import argparse
 import json
@@ -26,6 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SUITES = ("unit", "integration", "tooling", "e2e")
 
 INTEGRATION_MODULES = [
     "tests/test_auth_api.py",
@@ -37,7 +44,7 @@ INTEGRATION_MODULES = [
     "tests/test_invitation_journey_qa.py",
     "tests/integration_assignments.py",
 ]
-TOOLING_MODULES = ["tests/test_delivery_tools.py"]
+TOOLING_MODULES = ["tests/test_delivery_tools.py", "tests/test_final_runner.py"]
 
 
 def now():
@@ -47,6 +54,14 @@ def now():
 def git(*arguments):
     done = subprocess.run(["git", *arguments], cwd=ROOT, capture_output=True, text=True)
     return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def current_commit():
+    return git("rev-parse", "HEAD")
+
+
+def tree_is_clean():
+    return git("status", "--porcelain") == ""
 
 
 def package_version(name):
@@ -84,7 +99,14 @@ def run(command, log, environment=None):
     sys.stdout.write(Path(log).read_text(encoding="utf-8", errors="replace")[-1500:])
     return {"command": " ".join(command), "started": started.isoformat(timespec="seconds"),
             "finished": now().isoformat(timespec="seconds"), "seconds": round(time.monotonic() - clock, 1),
-            "exitCode": done.returncode, "log": str(Path(log).relative_to(ROOT)) if Path(log).is_relative_to(ROOT) else str(log)}
+            "exitCode": done.returncode,
+            "log": str(Path(log).relative_to(ROOT)) if Path(log).is_relative_to(ROOT) else str(log)}
+
+
+def capture(command):
+    """Run a command and return (exit code, standard output)."""
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    return done.returncode, done.stdout.strip()
 
 
 def pytest_command(paths, junit, *extra):
@@ -92,9 +114,13 @@ def pytest_command(paths, junit, *extra):
 
 
 def run_suite(name, output, base_url):
+    commit, clean = current_commit(), tree_is_clean()      # taken before anything runs
     folder = output / name
     folder.mkdir(parents=True, exist_ok=True)
     junit = folder / "junit.xml"
+    # A run that dies before writing its report must leave no report, not the previous one.
+    for leftover in (junit, folder / "metadata.json", folder / "coverage.xml"):
+        leftover.unlink(missing_ok=True)
     steps = []
     environment = dict(os.environ)
     if name == "unit":
@@ -104,10 +130,19 @@ def run_suite(name, output, base_url):
         gate = run([sys.executable, "-m", "coverage", "report"], folder / "coverage-report.log")
         gate["role"] = "coverage gate (fails below fail_under in .coveragerc)"
         steps.append(gate)
-        run([sys.executable, "-m", "coverage", "xml", "--fail-under=0", "-o", str(folder / "coverage.xml")],
-            folder / "coverage-xml.log")
-        total = subprocess.run([sys.executable, "-m", "coverage", "report", "--format=total", "--fail-under=0"],
-                               cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        xml = run([sys.executable, "-m", "coverage", "xml", "--fail-under=0", "-o", str(folder / "coverage.xml")],
+                  folder / "coverage-xml.log")
+        xml["role"] = "coverage.xml for the CI artifact"
+        steps.append(xml)
+        if xml["exitCode"] == 0 and not (folder / "coverage.xml").is_file():
+            xml["exitCode"] = 1                              # a report that was not written is a failure too
+        command = [sys.executable, "-m", "coverage", "report", "--format=total", "--fail-under=0"]
+        code, total = capture(command)
+        try:
+            float(total)
+        except ValueError:
+            code, total = code or 1, None
+        steps.append({"command": " ".join(command), "exitCode": code, "role": "total coverage figure for the report"})
         step = run(pytest_command(["tests/unit"], junit), folder / "pytest-junit.log")
         step["role"] = "JUnit report of the same unit tests (no coverage)"
         steps.append(step)
@@ -135,8 +170,8 @@ def run_suite(name, output, base_url):
         "result": "failed" if failed or counts["tests"] == 0 else "passed",
         "counts": counts,
         "steps": steps,
-        "commit": git("rev-parse", "HEAD"),
-        "workingTreeClean": git("status", "--porcelain") == "",
+        "commit": commit,
+        "workingTreeClean": clean,
         "pullRequestHead": os.environ.get("PR_HEAD_SHA") or None,
         "python": platform.python_version(),
         "platform": platform.platform(),
@@ -146,27 +181,82 @@ def run_suite(name, output, base_url):
     return metadata
 
 
-def main():
+def short(commit):
+    return commit[:8] if commit else "unknown"
+
+
+def judge(report, commit):
+    """Return None if the report is evidence for `commit`, otherwise the reason it is not."""
+    if not commit:
+        return "the current commit is unknown"
+    if report.get("commit") != commit:
+        return f"it was produced at commit {short(report.get('commit'))}, not {short(commit)}"
+    if report.get("workingTreeClean") is not True:
+        return "it was produced with uncommitted changes"
+    if report.get("result") != "passed":
+        return f"its result is {report.get('result')!r}"
+    if report.get("counts", {}).get("tests", 0) < 1:
+        return "it contains no tests"
+    return None
+
+
+def summarize(output, commit):
+    """Build the summary for one commit. Returns (text, complete)."""
+    reports, unreadable = {}, []
+    for path in sorted(output.glob("*/metadata.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data["suite"] not in SUITES:
+                raise KeyError("suite")
+            _ = [data["counts"][key] for key in ("tests", "passed", "failures", "errors", "skipped")]
+            reports[data["suite"]] = data
+        except (OSError, ValueError, KeyError, TypeError):
+            unreadable.append(path.parent.name)
+    evidence = {suite: item for suite, item in reports.items() if judge(item, commit) is None}
+    lines = [f"Verification summary for commit {commit or 'unknown'}",
+             "",
+             "suite        result   tests  passed  failed  errors  skipped"]
+    for suite in SUITES:
+        if suite in evidence:
+            c = evidence[suite]["counts"]
+            lines.append(f"{suite:<12} {'passed':<8} {c['tests']:>5} {c['passed']:>7} {c['failures']:>7} "
+                         f"{c['errors']:>7} {c['skipped']:>8}")
+    if not evidence:
+        lines.append("(no report belongs to this commit)")
+    lines.append("Suites are reported separately and are not added together.")
+    excluded = [f"  {suite}: {judge(item, commit)}" for suite, item in sorted(reports.items()) if suite not in evidence]
+    excluded += [f"  {name}: the report file is unreadable or incomplete" for name in unreadable]
+    if excluded:
+        lines += ["", "Not evidence for this commit (not counted):", *excluded]
+    missing = [suite for suite in SUITES if suite not in reports and suite not in unreadable]
+    if missing:
+        lines += ["", "No report: " + ", ".join(missing)]
+    complete = bool(commit) and all(suite in evidence for suite in SUITES)
+    lines += ["", "Status: COMPLETE, all four suites passed at this commit" if complete else
+              "Status: INCOMPLETE, this is not a full verification of this commit"]
+    return "\n".join(lines) + "\n", complete
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("suites", nargs="+", choices=["unit", "integration", "tooling", "e2e"])
+    parser.add_argument("suites", nargs="*", help="suites to run (unit integration tooling e2e); none = only write the summary")
     parser.add_argument("--output", default="reports", help="directory for reports (default: reports)")
     parser.add_argument("--base-url", default=None, help="running app for the e2e suite (default: BASE_URL or a local app)")
-    arguments = parser.parse_args()
+    parser.add_argument("--require-complete", action="store_true",
+                        help="exit non-zero unless all four suites passed at the current commit")
+    arguments = parser.parse_args(argv)
+    unknown = [name for name in arguments.suites if name not in SUITES]
+    if unknown:
+        parser.error("unknown suite: " + ", ".join(unknown))
     output = (ROOT / arguments.output).resolve()
-    for name in arguments.suites:
-        run_suite(name, output, arguments.base_url)
-    # The summary lists every suite that has a report in the output folder, so separate runs add up to one table.
-    reports = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(output.glob("*/metadata.json"))]
-    lines = ["suite        result   tests  passed  failed  errors  skipped"]
-    for item in reports:
-        c = item["counts"]
-        lines.append(f"{item['suite']:<12} {item['result']:<8} {c['tests']:>5} {c['passed']:>7} {c['failures']:>7} "
-                     f"{c['errors']:>7} {c['skipped']:>8}")
-    lines.append(f"commit {reports[0]['commit']} (suites are reported separately and are not added together)")
-    print("\n" + "\n".join(lines))
-    (output / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    selected = [item for item in reports if item["suite"] in arguments.suites]
-    return 0 if all(item["result"] == "passed" for item in selected) else 1
+    ran = [run_suite(name, output, arguments.base_url) for name in arguments.suites]
+    text, complete = summarize(output, current_commit())
+    print("\n" + text)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "summary.txt").write_text(text, encoding="utf-8")
+    if any(item["result"] != "passed" for item in ran):
+        return 1
+    return 1 if arguments.require_complete and not complete else 0
 
 
 if __name__ == "__main__":
