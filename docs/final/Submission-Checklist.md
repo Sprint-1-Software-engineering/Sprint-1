@@ -1,0 +1,56 @@
+# Final submission checklist
+
+Owner: Toprak Daldal; prepared 16 December 2026 under [#116](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/116)
+and acceptance [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114). **Preparation status, not final acceptance.**
+Submission date supplied: 27 December 2026. Confirm the actual Teams cutoff and jury slot.
+Toprak is the single group submitter; every member still explains their own work.
+
+## Required artifacts and current state
+
+| Requirement | Current verified state | Closure owner / evidence |
+| --- | --- | --- |
+| Team names/IDs/accounts/roles | [Team and Process](Team-and-Process.md) and [RACI](RACI.md) prepared; process takeover credited to Toprak | Each member verifies own identity/real contribution |
+| Repo | [https://github.com/Sprint-1-Software-engineering/Sprint-1](https://github.com/Sprint-1-Software-engineering/Sprint-1) | Toprak confirms live access |
+| Final release/tag | Pending; v0.3.0-sprint3 is historical only | Protected reviewed main, unused new final tag and immutable SHA |
+| Fully functional Docker product | Pending; no final Docker config in reference baseline | Berke's actual clean-start command, config/image, health and app URL |
+| Data handling/recovery | Pending actual container persistence/restore | Berke's real records; product acceptance repeat |
+| Integration and automated E2E reports | Baseline HTTP suites exist; final container automation pending | Berat's same-source JUnit/results/trace/CI |
+| Unit coverage | Historical reference 53.26%; final result pending | Keep >=50% unit-only production scope; do not replace with HTTP/E2E coverage |
+| SonarQube and technical debt | Pending actual analysis/config/export | Mehmet's exact-source scan/edition/gate/metrics/debt and known findings |
+| Architecture diagrams/docs | Historical proposal exists; final code/deployment reconciliation pending | Mehmet's current C4/UML/DB/deployment sources and readable renders |
+| Requirements/backlog/acceptance | [Mapping](Acceptance-and-Traceability.md), [runbook](Acceptance-Checklist.md) and current backlog prepared; final execution pending | Toprak's observed cases and actual evidence |
+| Individual work/reviews | [Contribution Index](Contribution-Index.md) has verified historical examples; only Toprak final preparation verified so far | Actual authors supply real final commits/PR/review/test links |
+| Live demo/architectural defense | [Runbook](Demo-and-Defense.md) prepared; rehearsal/date/length and live defense pending | Actual rehearsal record; each member understands own contribution |
+| Deployment link | No public deployment verified | Real deployed URL if applicable; local Docker URL must be labeled local |
+| Final ZIP/manifest/Teams text | Not built for final project yet | Exact-tag source + real reports, checksum/integrity; no DB/real files/secrets |
+
+## Evaluator access snapshot — checked 16 December
+
+| Account | Actual GitHub state |
+| --- | --- |
+| mhmttemin | Read collaborator |
+| goksuyldrm | Read invitation pending acceptance |
+| nedima68 | Read invitation pending acceptance |
+
+A public repo or a sent invitation is not a claim that the requested access invitation
+was accepted. Do not recreate/expand access unnecessarily. Recheck before delivery and
+record the real result; the team cannot accept these invitations on the evaluators' behalf.
+
+## Release and upload sequence
+
+- [ ] Teammates publish their real final work and personal contribution records.
+- [ ] Obtain independent review of each latest push; do not self-approve or disable protection.
+- [ ] Merge one integrated develop candidate and run actual Docker product cases and current
+      integration/E2E/unit/Sonar checks; reports identify the actual tested/analyzed source.
+- [ ] Update architecture, backlog, final contribution index and real rehearsal results.
+- [ ] Complete protected main release and confirm resulting CI; record any justified source-tree
+      equivalence and rerun affected checks after fixes.
+- [ ] Create a new unused final tag without moving any earlier Sprint tag.
+- [ ] Verify local exact-tag ZIP and manifest, with Docker instructions, reports, diagrams and
+      real Issue/PR/commit/CI/analysis links. No public ZIP release asset upload.
+- [ ] Add repository/final tag/team/role and Docker/run/report details to the English Teams
+      submission. Include a deployed URL only if real. Verify all attachment/link access.
+- [ ] Toprak uploads/submits once for the group before the actual cutoff and checks confirmation.
+
+See [Release and Submission](Release-and-Submission.md) for the release gates. This file,
+like the runbook/RACI, does not mark the technical deliverables or human demonstration done.
