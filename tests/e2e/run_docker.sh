@@ -35,5 +35,7 @@ trap cleanup EXIT
 } | tee "$report_dir/e2e/environment.txt"
 
 compose up --build --wait --wait-timeout 120
+# A database path left over in the shell must never be used for the container.
+unset E2E_DATABASE_PATH
 export BASE_URL="http://127.0.0.1:$port" E2E_COMPOSE_PROJECT="$project"
 python3 tests/run_final_tests.py e2e --output "$report_dir"

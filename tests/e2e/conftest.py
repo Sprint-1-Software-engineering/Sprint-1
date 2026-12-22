@@ -54,6 +54,8 @@ class Target:
         self.kind = kind
         self.database_path = database_path
         self.compose_project = compose_project
+        if compose_project:
+            self.database_path = None       # never edit a host file for an app that runs in a container
 
     def execute(self, sql, params=()):
         """Run one UPDATE in the app's database and return the number of rows it changed."""
@@ -85,6 +87,15 @@ class Target:
         assert changed >= 1, f"no {kind} row found for the test account"
 
 
+def database_override(environ):
+    """Where expiry edits go for an external app: (database file, Compose project).
+
+    A Compose project wins. If both variables were set, the HTTP requests go to the container, so the
+    edit must go there too and never to a database file on the host."""
+    compose_project = environ.get("E2E_COMPOSE_PROJECT")
+    return (None if compose_project else environ.get("E2E_DATABASE_PATH")), compose_project
+
+
 def wait_until_ready(base_url, seconds=90):
     deadline = time.monotonic() + seconds
     last = "no answer"
@@ -110,8 +121,8 @@ def target(request):
     configured = os.environ.get("BASE_URL") or request.config.getoption("base_url", default=None)
     if configured:
         wait_until_ready(configured.rstrip("/"))
-        yield Target(configured, "external", os.environ.get("E2E_DATABASE_PATH"),
-                     os.environ.get("E2E_COMPOSE_PROJECT"))
+        database_path, compose_project = database_override(os.environ)
+        yield Target(configured, "external", database_path, compose_project)
         return
     workdir = Path(tempfile.mkdtemp(prefix="tb-e2e-"))
     port = free_port()
