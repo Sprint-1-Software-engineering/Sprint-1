@@ -20,7 +20,7 @@ Editable source: [context.mmd](diagrams/context.mmd).
 
 Editable source: [container.mmd](diagrams/container.mmd).
 
-SQLite stores account, token, invitation, relationship, availability, booking and assignment metadata. Assignment file bytes are also stored in a SQLite `BLOB`, not in a public static directory. The API streams authorized BLOB content as a download.
+SQLite stores account, token, invitation, relationship, availability, booking and assignment metadata. Assignment file bytes are stored in the `content` column of the existing `assignments` table, not in a separate storage container or public static directory. The API streams authorized BLOB content as a download.
 
 ## 4. C4 component
 
@@ -36,7 +36,7 @@ Editable source: [component.mmd](diagrams/component.mmd).
 
 Editable source: [domain.mmd](diagrams/domain.mmd).
 
-`users` stores normalized email, role and PBKDF2-HMAC-SHA256 password hash. `auth_tokens` stores opaque token, user and expiry. `invitations` stores a SHA-256 code hash and one-time consumption timestamp; `relationships` is the teacher/student pair. `availability` can be soft-deleted. `bookings` has `pending`, `approved`, `rejected` or `cancelled` status. `assignments` stores owner IDs, metadata and a 1--10 MiB BLOB.
+`users` stores normalized email, role and PBKDF2-HMAC-SHA256 password hash. `auth_tokens` stores opaque token, user and expiry. `invitations` stores a SHA-256 code hash and one-time consumption timestamp; `relationships` is the teacher/student pair. `availability` can be soft-deleted. `bookings` has `pending`, `approved`, `rejected` or `cancelled` status. `assignments` stores owner IDs, metadata and a valid supported file up to 10 MiB in a SQLite `BLOB`.
 
 ## 6. Authentication and invitation
 

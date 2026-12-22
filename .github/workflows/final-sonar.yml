@@ -16,6 +16,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements-tests.txt
 
       - run: python -m pip install -r requirements-tests.txt
       - run: python scripts/final/run_sonar_analysis.py --coverage-only
