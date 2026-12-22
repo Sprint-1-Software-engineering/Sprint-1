@@ -16,4 +16,18 @@ SonarQube configuration and technical debt reporting; architecture and defense m
 - `docs/final/SonarQube-and-Debt.md`
 - `docs/final/diagrams/`
 
+## Issue and pull request
+
+- Issue: [#121](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/121)
+- Draft pull request: [#122](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/122), targeting `develop`
+- Correction commit: `b82e66c`
+
+## Final verification
+
+- `python scripts/final/run_sonar_analysis.py --coverage-only`: passed locally.
+- 96 unit tests passed.
+- Coverage: 937 statements, 499 executed, 53.26%.
+- Container and component SVG files passed XML parsing.
+- Real SonarQube analysis remains pending because Docker, SonarScanner, `SONAR_HOST_URL`, and `SONAR_TOKEN` are not available in this environment.
+
 No Docker product setup, test suite, UI implementation or shared contribution summary was taken over.
