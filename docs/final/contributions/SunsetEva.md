@@ -1,6 +1,7 @@
 # Berat Erdem Yalçın (SunsetEva) — Final contribution
 
 [Issue #123](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/123) ·
+[PR #124](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/124) ·
 [Implementation commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/a6567987ee5142edcfe9fb5d90ac37fee763c619)
 
 Role: QA and independent verification. For the final I wrote the automated integration and browser
