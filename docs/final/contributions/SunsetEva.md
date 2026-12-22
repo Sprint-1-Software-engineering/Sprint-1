@@ -17,6 +17,4 @@ end-to-end test layer and the focused unit tests for the assignment module.
 - `requirements-e2e.txt`, `tests/e2e/run_docker.sh`, `tests/e2e/compose.e2e.yaml` and
   [docs/final/Test-Report.md](../Test-Report.md).
 
-Checked locally: 159 unit, 87 integration, 14 tooling and 30 browser tests passed at the commit above, and
-deliberately broken application code made the matching tests fail. The Docker browser run, the final-tests
-workflow and the re-run on the release candidate are still pending; see the test report. Independent review is pending.
+Checked: 159 unit, 87 integration, 14 tooling and 30 browser tests passed locally and in the [Final tests run](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51140689716), where the browser tests ran against the Docker app in a disposable Compose project. Deliberately broken application code made the matching tests fail (local check). The re-run on the release candidate and independent review are still pending; see the [test report](../Test-Report.md).

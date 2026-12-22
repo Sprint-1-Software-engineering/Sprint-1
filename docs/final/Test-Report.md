@@ -9,28 +9,37 @@ suites are counted separately and are never added together.
 
 | Item | State |
 |---|---|
-| Unit suite and 50% coverage gate on GitHub Actions | Passed, [run 51129678616](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51129678616) |
-| Integration and tooling suites | Passed locally and in the CI "full API and integration" step |
-| Browser E2E against a **local process** (Windows, Chromium) | 30 of 30 passed |
-| Browser E2E against the **Docker app** | **Pending.** The workflow that runs it is not pushed yet (see Blockers) |
+| Unit suite and 50% coverage gate on GitHub Actions | Passed (74.97%), [Final tests run 51140689716](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51140689716) and [Sprint 3 unit coverage run 51129678616](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51129678616) |
+| Integration and tooling suites | Passed locally and in the Final tests run |
+| Browser E2E against the **Docker app** (disposable Compose project, Chromium) | 30 of 30 passed, [Final tests run 51140689716](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51140689716) |
+| Browser E2E against a local process (Windows, Chromium) | 30 of 30 passed |
 | Re-run on the final release candidate | **Pending**, after the final merge |
 
 ## Tested commit
 
-All numbers below were produced at code commit
-`a6567987ee5142edcfe9fb5d90ac37fee763c619` (`develop` `cfa059c` plus this branch's tests).
-Each report carries its own commit; `reports/<suite>/metadata.json` records it together with
-the command, Python and platform, start and end time, and the result. The release-candidate
-re-run will have a different SHA and will replace this section.
+Two states were tested; each report carries its own commit in `reports/<suite>/metadata.json` (with command,
+Python and platform, start and end time, result).
+
+- **GitHub Actions, Final tests run 51140689716.** Pull request head `8c6535bfb5fe9b905a2b57115ec177e95d62f825`;
+  the checkout under test was the merge commit `69f34354642050265e039fb549d0154b8d60a54d` (that head merged into `develop`).
+  Ubuntu, Python 3.12.16, Docker Compose v5.1.3, Playwright 1.66.1 with Chromium. The Docker app ran in the
+  disposable project `tbe2e-1797965396-6736` on a random host port and the browser target was `http://127.0.0.1:<that port>`.
+  The E2E step took 43 seconds. Artifact `final-tests-69f3435...` holds JUnit, metadata, `environment.txt`
+  and the container `service.log`.
+- **Local, Windows.** Code commit `a6567987ee5142edcfe9fb5d90ac37fee763c619` (`develop` `cfa059c` plus this branch's tests),
+  local `python src/server.py` target, Python 3.12.10.
+
+The later commits only add this report and a workflow file. The release-candidate re-run will have a different SHA and
+will replace this section.
 
 ## Results
 
 | Suite | Tests | Passed | Failed | Where it ran |
 |---|---:|---:|---:|---|
-| Unit (`tests/unit`) | 159 | 159 | 0 | CI (Ubuntu, Python 3.12.16) and local (Windows, Python 3.12.10) |
-| Integration (real HTTP, temporary SQLite) | 87 | 87 | 0 | Local; the same modules also ran in CI through `unittest discover` |
-| Delivery tooling (`test_delivery_tools.py`, not HTTP) | 14 | 14 | 0 | Local and CI |
-| Browser E2E (Chromium) | 30 | 30 | 0 | Local process only so far |
+| Unit (`tests/unit`) | 159 | 159 | 0 | CI and local |
+| Integration (real HTTP, temporary SQLite) | 87 | 87 | 0 | CI (Final tests) and local |
+| Delivery tooling (`test_delivery_tools.py`, not HTTP) | 14 | 14 | 0 | CI (Final tests) and local |
+| Browser E2E (Chromium) | 30 | 30 | 0 | CI against the Docker app, and local process |
 
 `python -m unittest discover -s tests` finds 258 tests (159 unit + 85 HTTP + 14 tooling) and
 `-p integration_assignments.py` runs 2 more; both passed in CI. Before this branch the figures were
@@ -115,14 +124,13 @@ Versions: Playwright 1.66.1, pytest-playwright 0.10.0, pytest 9.2.0, Chromium on
 - Traces keep request data, including synthetic passwords and session tokens, so the artifact is kept only for failing
   tests and uses synthetic accounts on a disposable database.
 
-## Blockers and pending work
+## Pending work
 
-- `.github/workflows/final-tests.yml` is written and committed locally but could not be pushed: the account's token
-  has no `workflow` scope (`refusing to allow an OAuth App to create or update workflow ... without workflow scope`).
-  Until it is pushed, the Docker browser run has not happened. I did not change the account's permissions.
-- Docker is not installed on the machine used for development, so `run_docker.sh` and `compose.e2e.yaml` have not run
-  yet. They need Docker Compose 2.24.4 or later.
-- The `BASE_URL` name and the disposable `tbe2e-*` project policy still need Berke's confirmation.
+- Re-run everything on the final release candidate after the final merge, and update the SHA above.
+- The `BASE_URL` name and the disposable `tbe2e-*` project policy still need Berke's confirmation
+  (asked in a [comment on the pull request](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/124#issuecomment-7962832024)).
 - A teammate must review the latest head of the pull request.
+- Docker is not installed on the development machine, so the Docker run is evidenced by the CI run only; it needs
+  Docker Compose 2.24.4 or later.
 - Not done: other browsers, automated accessibility scan, performance and recovery measurements, SonarQube
   (Mehmet), and a jury-day rehearsal.
