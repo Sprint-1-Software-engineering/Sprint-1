@@ -1,0 +1,14 @@
+# Test-only override for the root compose.yaml. Used by tests/e2e/run_docker.sh and .github/workflows/final-tests.yml.
+#
+# It changes one thing: the host port. compose.yaml publishes 127.0.0.1:8000, which a developer may already be using
+# for a normal run. Here the app is published on TB_E2E_PORT instead (default 18080). The image, user, read-only
+# root filesystem, environment variables and the named data volume are the ones from compose.yaml, so the browser
+# tests run against the real container configuration.
+#
+# Always start it with an explicit, throw-away project name (`-p tbe2e-...`). The data volume is then named after the
+# project and `down --volumes` removes only that volume. Never run it with the default project name.
+# `!override` needs Docker Compose v2.24.4 or later.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:${TB_E2E_PORT:-18080}:8000"

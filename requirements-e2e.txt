@@ -1,0 +1,8 @@
+# Test-only packages for the integration report runner and the browser end-to-end tests.
+# Install: python -m pip install -r requirements-e2e.txt
+# Then:    python -m playwright install chromium        (add --with-deps on a fresh Linux machine)
+# The application itself needs none of these, and neither do the unit tests or `unittest discover`.
+-r requirements-tests.txt
+pytest==9.2.0
+pytest-playwright==0.10.0
+playwright==1.66.1
