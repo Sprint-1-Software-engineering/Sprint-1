@@ -1,0 +1,141 @@
+﻿{
+    "retrievedAtUtc":  "2026-12-24T15:25:33Z",
+    "serverVersion":  "9.9.8.100196",
+    "scannerVersion":  "8.5.0.16571",
+    "ceTask":  {
+                   "id":  "AaKop2_lQW8MODCwJYAM",
+                   "type":  "REPORT",
+                   "componentId":  "AaKop29OQW8MODCwJYAD",
+                   "componentKey":  "tutorbridge",
+                   "componentName":  "TutorBridge",
+                   "componentQualifier":  "TRK",
+                   "analysisId":  "AaKop3UKDTzE_SGEVMfF",
+                   "status":  "SUCCESS",
+                   "submittedAt":  "2026-12-24T15:24:35+0000",
+                   "submitterLogin":  "admin",
+                   "startedAt":  "2026-12-24T15:24:35+0000",
+                   "executedAt":  "2026-12-24T15:24:41+0000",
+                   "executionTimeMs":  5417,
+                   "hasScannerContext":  true,
+                   "warningCount":  2,
+                   "warnings":  [
+                                    "Your code is analyzed as compatible with python 2 and 3 by default. This will prevent the detection of issues specific to python 2 or python 3. You can get a more precise analysis by setting a python version in your configuration via the parameter \"sonar.python.version\"",
+                                    "Node.js version 22 is not recommended, you might experience issues. Please use a recommended version of Node.js [16, 18]"
+                                ]
+               },
+    "projectAnalysis":  {
+                            "key":  "AaKop3UKDTzE_SGEVMfF",
+                            "date":  "2026-12-24T15:24:05+0000",
+                            "events":  [
+                                           {
+                                               "key":  "AaKop4VeDTzE_SGEVMsV",
+                                               "category":  "VERSION",
+                                               "name":  "final-2026"
+                                           }
+                                       ],
+                            "projectVersion":  "final-2026",
+                            "manualNewCodePeriodBaseline":  false,
+                            "revision":  "deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a",
+                            "detectedCI":  "undetected"
+                        },
+    "qualityGate":  {
+                        "status":  "OK",
+                        "conditions":  [
+
+                                       ],
+                        "periods":  [
+
+                                    ],
+                        "ignoredConditions":  false,
+                        "caycStatus":  "compliant"
+                    },
+    "qualityGateDefinition":  {
+                                  "id":  "AaKookarQW8MODCwJOGk",
+                                  "name":  "Sonar way",
+                                  "default":  true
+                              },
+    "measures":  {
+                     "key":  "tutorbridge",
+                     "name":  "TutorBridge",
+                     "qualifier":  "TRK",
+                     "measures":  [
+                                      {
+                                          "metric":  "ncloc",
+                                          "value":  "5187"
+                                      },
+                                      {
+                                          "metric":  "security_hotspots",
+                                          "value":  "0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "sqale_rating",
+                                          "value":  "1.0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "security_rating",
+                                          "value":  "1.0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "reliability_rating",
+                                          "value":  "2.0",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "coverage",
+                                          "value":  "34.6",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "code_smells",
+                                          "value":  "21",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "sqale_index",
+                                          "value":  "202",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "duplicated_lines_density",
+                                          "value":  "8.1",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "sqale_debt_ratio",
+                                          "value":  "0.1",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "alert_status",
+                                          "value":  "OK"
+                                      },
+                                      {
+                                          "metric":  "lines_to_cover",
+                                          "value":  "1444"
+                                      },
+                                      {
+                                          "metric":  "uncovered_lines",
+                                          "value":  "945",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "line_coverage",
+                                          "value":  "34.6",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "vulnerabilities",
+                                          "value":  "0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "bugs",
+                                          "value":  "5",
+                                          "bestValue":  false
+                                      }
+                                  ]
+                 }
+}

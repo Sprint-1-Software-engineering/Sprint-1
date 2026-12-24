@@ -28,6 +28,6 @@ SonarQube configuration and technical debt reporting; architecture and defense m
 - 96 unit tests passed.
 - Coverage: 937 statements, 499 executed, 53.26%.
 - Container and component SVG files passed XML parsing.
-- Real SonarQube analysis remains pending because Docker, SonarScanner, `SONAR_HOST_URL`, and `SONAR_TOKEN` are not available in this environment.
+- Local SonarQube analysis completed for `deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a`; task `AaKop2_lQW8MODCwJYAM` succeeded and analysis `AaKop3UKDTzE_SGEVMfF` returned gate `OK` with no evaluated conditions. See [the report](../SonarQube-and-Debt.md) and [API evidence](../reports/sonar-analysis.json) for measurements and limitations.
 
 No Docker product setup, test suite, UI implementation or shared contribution summary was taken over.
