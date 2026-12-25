@@ -1,6 +1,6 @@
 # SonarQube and Technical Debt Report
 
-Status: a real local SonarQube analysis completed on 24 December 2026. The server-side task, analysis revision, quality gate and measurements were verified via the SonarQube API; a sanitized snapshot is in [reports/sonar-analysis.json](reports/sonar-analysis.json).
+Status: a real local SonarQube baseline analysis completed on 24 December 2026. The server-side task, analysis revision, quality gate and measurements were verified via the SonarQube API; a sanitized snapshot is in [reports/sonar-analysis.json](reports/sonar-analysis.json). This analysis is for `deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a`, not the final merged release; run Sonar again after the final merge.
 
 ## Reproducible setup
 
@@ -66,3 +66,15 @@ Sonar's 34.6% covers its analyzed project scope, including JavaScript without a 
 - Unit coverage remains above the existing report's 50% fail threshold but does not prove integration or browser behavior.
 
 No 80% coverage threshold is claimed. Any remediation must be measured against a later exact SHA and a fresh Sonar export.
+
+## Bug findings at the analyzed revision
+
+The API reported five `MINOR` bugs for the analyzed revision. All are instances of `Web:TableWithoutCaptionCheck`: each table lacks an accessible caption. They are real accessibility defects, not false positives or justified exceptions. Fix them by adding concise, meaningful `<caption>` text to each table; this is outside the Sonar-evidence changes in this PR, so no finding is marked fixed or accepted. The normalized finding list is in [reports/sonar-bugs-deb425e5.json](reports/sonar-bugs-deb425e5.json). Locations refer to the analyzed `deb425e5` source, not a later merged revision.
+
+| Rule | Severity | Location | Finding and disposition |
+|---|---|---|---|
+| `Web:TableWithoutCaptionCheck` | MINOR | `src/courses.html:84` | Add a `<caption>` element describing the course table. Real accessibility bug; fix required. |
+| `Web:TableWithoutCaptionCheck` | MINOR | `src/student_main_page.html:145` | Add a `<caption>` element describing the student's course table. Real accessibility bug; fix required. |
+| `Web:TableWithoutCaptionCheck` | MINOR | `src/teacher_courses.html:54` | Add a `<caption>` element describing the teacher's course table. Real accessibility bug; fix required. |
+| `Web:TableWithoutCaptionCheck` | MINOR | `src/teacher_materials.html:49` | Add a `<caption>` element describing the shared materials table. Real accessibility bug; fix required. |
+| `Web:TableWithoutCaptionCheck` | MINOR | `src/teacher_students.html:49` | Add a `<caption>` element describing the student list table. Real accessibility bug; fix required. |

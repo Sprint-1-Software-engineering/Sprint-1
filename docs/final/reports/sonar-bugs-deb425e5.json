@@ -1,0 +1,49 @@
+{
+  "analysisId": "AaKop3UKDTzE_SGEVMfF",
+  "analyzedRevision": "deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a",
+  "projectKey": "tutorbridge",
+  "findings": [
+    {
+      "rule": "Web:TableWithoutCaptionCheck",
+      "severity": "MINOR",
+      "component": "src/courses.html",
+      "line": 84,
+      "message": "Add a <caption> element describing the course table.",
+      "assessment": "Real accessibility bug; add a meaningful table caption."
+    },
+    {
+      "rule": "Web:TableWithoutCaptionCheck",
+      "severity": "MINOR",
+      "component": "src/student_main_page.html",
+      "line": 145,
+      "message": "Add a <caption> element describing the student's course table.",
+      "assessment": "Real accessibility bug; add a meaningful table caption."
+    },
+    {
+      "rule": "Web:TableWithoutCaptionCheck",
+      "severity": "MINOR",
+      "component": "src/teacher_courses.html",
+      "line": 54,
+      "message": "Add a <caption> element describing the teacher's course table.",
+      "assessment": "Real accessibility bug; add a meaningful table caption."
+    },
+    {
+      "rule": "Web:TableWithoutCaptionCheck",
+      "severity": "MINOR",
+      "component": "src/teacher_materials.html",
+      "line": 49,
+      "message": "Add a <caption> element describing the shared materials table.",
+      "assessment": "Real accessibility bug; add a meaningful table caption."
+    },
+    {
+      "rule": "Web:TableWithoutCaptionCheck",
+      "severity": "MINOR",
+      "component": "src/teacher_students.html",
+      "line": 49,
+      "message": "Add a <caption> element describing the student list table.",
+      "assessment": "Real accessibility bug; add a meaningful table caption."
+    }
+  ],
+  "disposition": "All five findings require fixes. None are marked fixed, false positive, or accepted. Remediate separately from this evidence-focused PR.",
+  "finalAnalysis": "Not yet run; rerun SonarQube after the final merge."
+}

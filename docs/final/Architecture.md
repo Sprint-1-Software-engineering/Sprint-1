@@ -58,9 +58,11 @@ Detail and file routes first authenticate and derive role/identity from the bear
 
 ## 9. Deployment and recovery
 
-The current process is a local MVP, not an internet production guarantee. Berke owns Docker startup and container configuration. The future container should bind the process to `0.0.0.0`, persist the SQLite file in a named volume and preserve Berke's agreed `TUTORBRIDGE_HOST`, `TUTORBRIDGE_PORT` and `TUTORBRIDGE_DATABASE_PATH` contract. This architecture document does not claim that Docker configuration is complete until Berke merges it and smoke/recovery evidence exists.
+The product has a single-instance Docker Compose configuration. `Dockerfile` builds from `python:3.12-slim`, runs as UID/GID `10001:10001`, and copies the SQLite recovery utility into the image. `compose.yaml` sets `TUTORBRIDGE_HOST=0.0.0.0`, port `8000` and database path `/app/data/tutorbridge.db`; it publishes the app only on host loopback (`127.0.0.1:8000`), persists `/app/data` in the `tutorbridge-data` named volume, makes the root filesystem read-only, provides `/tmp` as tmpfs, drops Linux capabilities, disables privilege escalation and checks `/workspace.html` for health. Start it with `docker compose up --build`. Direct Python startup remains a separate mode with its own checkout database; the Compose and direct-Python databases are not shared.
 
-Backups must copy the SQLite database in a consistent way; the assignment BLOB is inside that database. A live database is not robustly recoverable by copying an open file without SQLite backup or container-stop discipline. There is no multi-instance state, HTTPS or secret-management layer in the application itself.
+The SQLite database contains assignment BLOBs, so the database snapshot preserves both metadata and file bytes. For a running container, `scripts/final/sqlite_recovery.py backup` uses SQLite's online backup API, checks integrity, and streams a snapshot; do not copy the open database file directly. Restore into a new, stopped project with an empty volume: the utility verifies integrity and the expected schema, then installs the file atomically and refuses to replace existing database files or sidecars. The Docker smoke/CI rehearsal recreates the container and checks persistence and recovery with synthetic data. Its results do not establish production recovery objectives. See [Docker run instructions](Docker-and-Run.md) and [SQLite recovery](Recovery.md).
+
+This is a local, single-instance deployment, not an internet production guarantee. The app has no multi-instance state, HTTPS termination or hosted secret-management layer; those remain production infrastructure work.
 
 ## 10. Sequence views
 
@@ -70,8 +72,8 @@ Backups must copy the SQLite database in a consistent way; the assignment BLOB i
 ## 11. Architecture risks
 
 - The standard-library server and process-local login limiter are suitable for a controlled local demo, not horizontal deployment.
-- SQLite is a single-writer database and named-volume persistence is single-instance.
+- SQLite is a single-writer database; the Compose named volume and recovery procedure support one app instance, not shared multi-instance state.
 - The one-hour opaque session has no logout/revocation endpoint, though successful login replaces prior tokens and expiry is enforced.
 - Invitations require out-of-band code delivery.
-- Assignment size and database backup/recovery are bounded by the SQLite volume implementation.
+- Assignment size and database backup/recovery are bounded by SQLite and the available persistent volume.
 - Password/identifier throttling, HTTPS and hosted secret/backup operations require production infrastructure work.
