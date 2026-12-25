@@ -1123,10 +1123,27 @@ class AssignmentTutorBridgeHandler(AssignmentEndpoints, TutorBridgeHandler):
 TutorBridgeHandler = AssignmentTutorBridgeHandler
 
 
-if __name__ == "__main__":
+def main():
+    global DATABASE_PATH
+    host = os.environ.get("TUTORBRIDGE_HOST", "127.0.0.1")
+    try:
+        port = int(os.environ.get("TUTORBRIDGE_PORT", "8000"))
+        if not 1 <= port <= 65535:
+            raise ValueError
+    except ValueError:
+        raise SystemExit("TUTORBRIDGE_PORT must be an integer from 1 to 65535.") from None
+    database_path = os.environ.get("TUTORBRIDGE_DATABASE_PATH")
+    if database_path is not None:
+        if not database_path.strip():
+            raise SystemExit("TUTORBRIDGE_DATABASE_PATH must not be empty.")
+        DATABASE_PATH = Path(database_path).expanduser().resolve()
     initialize_database()
     os.chdir(ROOT)
-    server = ThreadingHTTPServer(("127.0.0.1", 8000), TutorBridgeHandler)
-    print("TutorBridge http://127.0.0.1:8000", flush=True)
-    print(f"Veritabanı: {DATABASE_PATH}", flush=True)
-    server.serve_forever()
+    with ThreadingHTTPServer((host, port), TutorBridgeHandler) as server:
+        print(f"TutorBridge listening on {host}:{port}", flush=True)
+        print(f"Database: {DATABASE_PATH}", flush=True)
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
