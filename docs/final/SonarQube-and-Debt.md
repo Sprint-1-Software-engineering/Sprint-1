@@ -69,7 +69,7 @@ No 80% coverage threshold is claimed. Any remediation must be measured against a
 
 ## Bug findings at the analyzed revision
 
-The API reported five `MINOR` bugs for the analyzed revision. All are instances of `Web:TableWithoutCaptionCheck`: each table lacks an accessible caption. They are real accessibility defects, not false positives or justified exceptions. Fix them by adding concise, meaningful `<caption>` text to each table; this is outside the Sonar-evidence changes in this PR, so no finding is marked fixed or accepted. The normalized finding list is in [reports/sonar-bugs-deb425e5.json](reports/sonar-bugs-deb425e5.json). Locations refer to the analyzed `deb425e5` source, not a later merged revision.
+The API reported five `MINOR` bugs for the analyzed revision. All are instances of `Web:TableWithoutCaptionCheck`: each table lacks an accessible caption. They are real accessibility defects, not false positives or justified exceptions. Fix them by adding concise, meaningful `<caption>` text to each table; this is outside the Sonar-evidence changes in this PR, so no finding is marked fixed or accepted. The normalized finding list is in [reports/sonar-bugs-deb425e5.json](reports/sonar-bugs-deb425e5.json); its descriptions summarize the accessibility issue rather than quote the API message verbatim. Locations refer to the analyzed `deb425e5` source, not a later merged revision.
 
 | Rule | Severity | Location | Finding and disposition |
 |---|---|---|---|
