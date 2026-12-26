@@ -39,3 +39,6 @@ separately when restoring real data. Stop the rehearsal with
 
 The CI rehearsal uses a small synthetic dataset and measures backup and restore
 verification on its runner. Its timings do not establish production recovery objectives.
+
+See the [host-port check](Docker-Port-Acceptance.md) for a separate test of
+account persistence across recreation and a repeat of the backup command.

@@ -26,3 +26,12 @@ passed 96 unit tests at 52.58% production statement coverage.
 
 Run the product with `docker compose up --build`. See [startup](../Docker-and-Run.md)
 and [recovery](../Recovery.md). Independent review and final team integration are pending.
+
+## Final host-port follow-up
+
+Verified Docker on loopback ports 8000 and 18080 with Chrome and synthetic
+teacher and student accounts. Confirmed API origins, role controls and account
+persistence across container recreation. Fixed the implicit favicon 404 on
+the three exercised pages. See the [host-port report](../Docker-Port-Acceptance.md),
+[tested source commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/b47cbe1874187fe19c4072077094dc7f819fb07b)
+and [Issue #119](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/119).

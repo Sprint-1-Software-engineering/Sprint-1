@@ -11,6 +11,20 @@ teacher and student when rehearsing. The live workspace is at
 `http://127.0.0.1:8000/workspace.html` and needs an active session.
 The first build pulls the base image. Port 8000 must be available.
 
+## Alternate host port for a disposable run
+
+Use Compose v2.24.4 or later and an unused project name. The existing E2E override
+replaces the published host port.
+
+```sh
+TB_E2E_PORT=18080 docker compose -p tutorbridge-port-check \
+  -f compose.yaml -f tests/e2e/compose.e2e.yaml up --build --wait
+```
+
+Open [sign-in on port 18080](http://127.0.0.1:18080/login.html). See
+[Docker host-port acceptance](Docker-Port-Acceptance.md) for the two-port evidence
+and the project-specific cleanup command.
+
 ## Runtime contract
 
 | Item | Value |
