@@ -10,24 +10,26 @@ suites are counted separately and are never added together.
 | Item | State |
 |---|---|
 | Re-run on merged `develop` `de14146` (all four suites, one commit) | **Complete**: unit 159, integration 87, tooling 32, browser 34, all passed locally (Windows, local-process app); the `develop` push run [51932252974](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51932252974) passed every step, including the Docker browser step and the one-commit verification step |
-| Last run with a downloaded and read artifact (all four suites, one commit) | [Run 51150819669](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51150819669), pull request head `d56060e`: unit 159, integration 87, tooling 32, browser 34, all passed |
+| Re-run on merged `develop` `57a1638` (all four suites, one commit) | **Complete**: unit 159, integration 87, tooling 32, browser 34, all passed in [Final tests run 51937014561](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51937014561) (artifact downloaded and read; Docker browser step) and locally (Windows, local-process app) |
+| Earlier re-run on `develop` `de14146` (before #127) | Same counts, locally and in the [develop push run 51932252974](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51932252974) (artifact not downloaded) |
+| Last pull-request run with a read artifact | [Run 51150819669](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51150819669), head `d56060e`: 159, 87, 32 and 34 passed |
 | Unit coverage gate (50%) | Passed, 74.97% |
-| Browser E2E against the **Docker app** (disposable Compose project, Chromium) | 34 of 34 passed in that run |
-| Browser E2E against a local process (Windows, Chromium) | 30 of 30 passed on an earlier commit |
-| Re-run on the very last release candidate | **Pending**: open pull request #127 (Docker acceptance on both host ports) is not merged yet, and Toprak has not tagged a final release |
+| Browser E2E against the **Docker app** (disposable Compose project, Chromium) | 34 of 34 passed (run 51937014561) |
+| Browser E2E against a local process (Windows, Chromium) | 34 of 34 passed on `57a1638` |
+| Re-run on the very last release candidate | **Pending**: pull request #107 (Mehmet's student dashboard pages) is still open and changes the product; if it is merged, or Toprak tags another commit, the suites must run again on that commit |
 
 ## Tested commit
 
 Several states were tested; each report carries its own commit in `reports/<suite>/metadata.json` (with command,
 Python and platform, start and end time, result).
 
-- **Merged `develop` `de14146cec11968439d0886279a065b7883b4282` (re-run after the merge of pull requests #124, #122 and #126).**
-  Local run on a clean checkout, Windows, Python 3.12.10, Playwright Chromium, app started as a local `python src/server.py` process
-  (Docker is not installed on this machine): `python tests/run_final_tests.py unit integration tooling e2e` gave
-  unit 159, integration 87, tooling 32, browser 34, all passed; the summary reads `COMPLETE` for this commit and unit coverage is 74.97%.
-  The same commit passed on GitHub Actions in [Final tests run 51932252974](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51932252974)
-  (every step green, including the Docker browser E2E and `--require-complete`). That run's artifact was not downloaded, so its counts
-  are not quoted here; they follow from the `--require-complete` step passing. Kemal's UI changes (#126) are included in this commit.
+- **Merged `develop` `57a16383765e5f6863ac1bad46b6c5a008456c0c` (after pull requests #124, #122, #126 and #127).**
+  [Final tests run 51937014561](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51937014561), push to `develop`: the artifact shows `Pull request head: none`, so the checkout under test is this commit itself.
+  Compose project `tbe2e-1798282244-20487` (disposable, removed with its volume), unit 159, integration 87, tooling 32, browser 34, all passed, summary `COMPLETE`.
+  Local run on a clean checkout (Windows, Python 3.12.10, Playwright Chromium, app as a local `python src/server.py` process, because Docker is not installed
+  on this machine): the same four counts, all passed, `COMPLETE`, unit coverage 74.97%.
+- **Earlier `develop` `de14146cec11968439d0886279a065b7883b4282` (after #124, #122 and #126, before #127).** Same counts locally; the [push run 51932252974](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51932252974)
+  passed every step, including the Docker browser step and `--require-complete`; its artifact was not downloaded.
 - **GitHub Actions, Final tests run 51150819669.** Pull request head `d56060e710dae4cba36c6199b871c50cf7a12b17`;
   the checkout under test was the merge commit `dd7c06eed8269c7bac3a6c103d52bc1ab7d50b60` (that head merged into `develop`).
   Ubuntu, Python 3.12.16, Docker Compose v5.1.3, Playwright 1.66.1 with Chromium. The Docker app ran in the
@@ -40,7 +42,7 @@ Python and platform, start and end time, result).
 - **Local, Windows.** Code commit `a6567987ee5142edcfe9fb5d90ac37fee763c619` (`develop` `cfa059c` plus this branch's tests),
   local `python src/server.py` target, Python 3.12.10.
 
-The final re-run after the last merge (and any release tag by Toprak) will have a different SHA and will replace this section.
+A later re-run on a different final commit would replace this section.
 
 ## Results
 
@@ -151,7 +153,7 @@ Versions: Playwright 1.66.1, pytest-playwright 0.10.0, pytest 9.2.0, Chromium on
 
 ## Pending work
 
-- Re-run everything on the last release candidate once pull request #127 is merged and Toprak has decided on the tag, and update the SHA above.
+- If another change is merged, or Toprak tags a commit other than `57a1638`, run the four suites again on that commit and update the SHA above. #127 is merged and already covered.
 - Berke reviewed the Docker contract ([review on the pull request](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/124)):
   the `BASE_URL` target, the disposable `tbe2e-*` project and its volume cleanup, and the unchanged container runtime match.
   His one finding (database path taking precedence over the Compose project) is fixed in `d56060e`. He did not rerun Docker locally.
