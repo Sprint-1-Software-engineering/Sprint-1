@@ -19,14 +19,16 @@ SonarQube configuration and technical debt reporting; architecture and defense m
 ## Issue and pull request
 
 - Issue: [#121](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/121)
-- Draft pull request: [#122](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/122), targeting `develop`
+- Follow-up for the failed new-code coverage gate and remaining findings: [#131](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/131)
+- Pull request: [#122](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/122), targeting `develop`
 - Correction commit: `b82e66c`
 
 ## Final verification
 
-- `python scripts/final/run_sonar_analysis.py --coverage-only`: passed locally.
-- 96 unit tests passed.
-- Coverage: 937 statements, 499 executed, 53.26%.
+- At merged source `6f2349f6b93d6ed2cc48675f308a550b44aeb917`, `python scripts/final/run_sonar_analysis.py --coverage-only` passed: 159 unit tests, 951 statements, 713 covered, 74.97% Python statement coverage. [Coverage XML](../reports/coverage-6f2349f.xml).
+- SonarQube task `AaKyUfdfoVR5rws4hbXB` succeeded, analysis `AaKyUf44vXOisDOKaklq` reported quality gate **ERROR** because new-code coverage was 0.0% against 80%. Overall Sonar coverage was 48.9%, over a wider scope including JavaScript without a JavaScript coverage report; it is not the Python unit figure. See the [updated report](../SonarQube-and-Debt.md) and [sanitized API evidence](../reports/sonar-analysis-6f2349f.json).
+- The five earlier caption bugs are `CLOSED / FIXED` in the new server result. The report commit follows the analyzed SHA and does not represent another product-code analysis.
+- Historical `deb425e5` unit run: 96 tests, 937 statements, 499 executed, 53.26%.
 - Container and component SVG files passed XML parsing.
 - Local SonarQube analysis completed for `deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a`; task `AaKop2_lQW8MODCwJYAM` succeeded and analysis `AaKop3UKDTzE_SGEVMfF` returned gate `OK` with no evaluated conditions. See [the report](../SonarQube-and-Debt.md) and [API evidence](../reports/sonar-analysis.json) for measurements and limitations.
 

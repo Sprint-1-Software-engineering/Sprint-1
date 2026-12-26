@@ -1,8 +1,72 @@
 # SonarQube and Technical Debt Report
 
-Status: a real local SonarQube baseline analysis completed on 24 December 2026. The server-side task, analysis revision, quality gate and measurements were verified via the SonarQube API; a sanitized snapshot is in [reports/sonar-analysis.json](reports/sonar-analysis.json). This analysis is for `deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a`, not the final merged release; run Sonar again after the final merge.
+Status: a real local SonarQube analysis of merged `develop` completed on 26 December 2026. Its quality gate is **ERROR**, not passed. The earlier `deb425e5` analysis remains a historical baseline below; its evidence files have not been overwritten.
 
-## Reproducible setup
+## Merged-source analysis: 26 December 2026
+
+- Analyzed revision: `6f2349f6b93d6ed2cc48675f308a550b44aeb917`, the `develop` head when the analysis began. The report commit is later than this SHA: it changes documentation and evidence, not the analyzed product code. It is not a new product analysis.
+- SonarQube Community Edition `9.9.8.100196`; SonarScanner CLI `8.5.0.16571`; project key `tutorbridge`.
+- Compute Engine task `AaKyUfdfoVR5rws4hbXB`: **SUCCESS**, completed `2026-12-26T12:27:34Z`; analysis ID `AaKyUf44vXOisDOKaklq`. The server API reports the revision above.
+- [Sanitized API evidence](reports/sonar-analysis-6f2349f.json) contains the task, analysis, gate, measures, issue states and hotspot results. The [server dashboard](http://127.0.0.1:9000/dashboard?id=tutorbridge) and [task](http://127.0.0.1:9000/api/ce/task?id=AaKyUfdfoVR5rws4hbXB) are accessible only on the analysis host while its local server is running.
+- Analysis used a clean local Git clone at the revision above, with only the newly generated coverage XML substituted for the scan. The first scanner attempt against a Git worktree failed before upload because the container could not resolve its Windows Git metadata path; the successful scan used the clone's Git metadata.
+- Scanner warnings: Python 2 and 3 were assumed because no Python version was configured; Node.js 22 was not recommended by this server's analyzer, which recommends 16 or 18. These can affect analysis precision.
+
+### Quality gate
+
+The default `Sonar way` gate returned **ERROR**. The new-code period is `PREVIOUS_VERSION`, starting at `2026-12-24T15:24:05Z`. These are the conditions actually evaluated by the API:
+
+| New-code metric | Comparator and error threshold | Actual | Result |
+| --- | --- | ---: | --- |
+| Reliability rating | greater than 1 | 1 | OK |
+| Security rating | greater than 1 | 1 | OK |
+| Maintainability rating | greater than 1 | 1 | OK |
+| Coverage | less than 80% | 0.0% | ERROR |
+| Duplicated lines density | greater than 3% | 0.0% | OK |
+
+Sonar reports one new coverable line, uncovered, in `src/workspace.js`. No JavaScript coverage report was imported, so this is not a measured JavaScript test result. The failed gate and remaining findings are tracked in [#131](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/131).
+
+### Coverage and measurements
+
+`python scripts/final/run_sonar_analysis.py --coverage-only` passed on the analyzed revision with Python 3.14.5 and coverage 7.6.12: **159 unit tests**, 951 statements, 713 covered, 238 missed, **74.97%** Python statement coverage. `src/assignments.py` was 100.00% and `src/server.py` 65.95%. The [new coverage XML](reports/coverage-6f2349f.xml) is separate from the historical XML.
+
+Sonar's **48.9%** coverage is for its wider analyzed source scope, including JavaScript for which no coverage was imported; it is not the Python-only unit coverage above. Neither measure represents integration or browser-test coverage.
+
+| Server metric | Result |
+| --- | ---: |
+| Bugs / vulnerabilities / security hotspots | 0 / 0 / 0 |
+| Code smells | 21 |
+| Technical debt (`sqale_index`) / debt ratio | 202 minutes / 0.1% |
+| Maintainability / reliability / security rating | 1.0 / 1.0 / 1.0 (A) |
+| Duplicated lines / blocks / density | 470 / 63 / 8.1% |
+| Coverage / line coverage | 48.9% / 48.9% |
+| Lines to cover / uncovered lines | 1,457 / 744 |
+| Lines of code (`ncloc`) | 5,198 |
+
+These are Sonar tool results, not a substitute for manual security or accessibility review.
+
+### Finding disposition
+
+The API records each of the five historical `Web:TableWithoutCaptionCheck` bugs as **CLOSED / FIXED**: `src/courses.html`, `src/student_main_page.html`, `src/teacher_courses.html`, `src/teacher_materials.html`, and `src/teacher_students.html`. This is the server's actual disposition, not an inference from the source changes.
+
+The API still reports 21 open code smells. Selected higher-priority findings, all at the analyzed revision:
+
+| File and rule | Severity | Assessment |
+| --- | --- | --- |
+| `src/script.js:76,179,434` — `javascript:S3776` | CRITICAL | Cognitive complexity is 34, 37 and 21 respectively, above 15; split responsibilities with regression tests rather than making mechanical changes. |
+| `src/workspace.js:189` — `javascript:S3776` | CRITICAL | Calendar-loading complexity is 31 versus 15; assess extraction carefully around asynchronous updates and errors. |
+| `src/assignments.py:99,179` — `python:S3776` | CRITICAL | Complexity is 30 and 21 versus 15; review parsing and request handling before refactoring. |
+| `src/server.py:311,408` — `python:S3776` | CRITICAL | Complexity is 23 and 18 versus 15; simplify with behavioral tests. |
+| `src/server.py:314,416` — `python:S1192` | CRITICAL | Repeated SQL and message literals are flagged; assess shared constants without changing query or user-facing behavior. |
+| `src/student_main_page.html:70,158` — `Web:S5255` | MAJOR | Two landmarks lack the accessible labels requested by the rule; verify appropriate names and screen-reader behavior. |
+| `src/style.css:666,674,1105` — `css:S4666` | MAJOR | Duplicate selectors are flagged; inspect cascade and responsive behavior before consolidating them. |
+
+The API also flags `do_GET` and `do_POST` naming in `src/assignments.py`; these are HTTP handler overrides, so renaming them blindly would break framework dispatch. Review such findings in context rather than treating every rule suggestion as a safe fix. The complete normalized list, including closed findings and rule messages, is in the new API evidence.
+
+## Historical baseline: 24 December 2026
+
+The following measurements and finding locations apply only to `deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a`. The original [API snapshot](reports/sonar-analysis.json), [bug list](reports/sonar-bugs-deb425e5.json), and [coverage XML](reports/coverage.xml) are retained as historical evidence.
+
+### Reproducible setup
 
 - `sonar-project.properties` declares Python and JavaScript sources under `src`, Python tests under `tests`, UTF-8 source encoding and the unit-only coverage XML path.
 - `scripts/final/run_sonar_analysis.py` first erases coverage, runs unit tests, generates Cobertura XML and text report, then starts `sonar-scanner` only when both `SONAR_HOST_URL` and `SONAR_TOKEN` are set. This analysis used its `--coverage-only` mode followed by the official SonarScanner container.
@@ -11,7 +75,7 @@ Status: a real local SonarQube baseline analysis completed on 24 December 2026. 
 
 Sonar should be served locally or by an authorized Sonar service; do not expose a private service to CI or publish a token. Community Edition features and quality gates must be confirmed on the server edition rather than assumed.
 
-## Verified coverage execution
+### Verified coverage execution
 
 The unit-only suite was generated on Python 3.14.5 with coverage 7.6.12.
 
@@ -27,7 +91,7 @@ The unit-only suite was generated on Python 3.14.5 with coverage 7.6.12.
 
 The assignment HTTP integration tests are not counted in unit coverage. JavaScript coverage was not measured. Tests and test support are excluded from production source scope.
 
-## Completed Sonar analysis
+### Completed Sonar analysis
 
 - Analyzed Git SHA: `deb425e5cf258ba2d72a6d9b44a9fd3b5223d87a`. The generated coverage XML differed from that commit only in its timestamp. The subsequent evidence commit is not the analyzed SHA.
 - SonarQube Community Edition: `9.9.8.100196`; SonarScanner CLI: `8.5.0.16571`; project key: `tutorbridge`.
@@ -39,7 +103,7 @@ The assignment HTTP integration tests are not counted in unit coverage. JavaScri
 
 The scanner imported the regenerated Python coverage XML. Its warnings state that Python 2 and 3 were both assumed and that the scanner's Node.js 22 is not recommended by this server's analyzer (which recommends Node.js 16 or 18). These limitations may affect analysis precision.
 
-### Measurements
+#### Measurements
 
 | Server metric | Result |
 | --- | ---: |
@@ -57,7 +121,7 @@ The scanner imported the regenerated Python coverage XML. Its warnings state tha
 
 Sonar's 34.6% covers its analyzed project scope, including JavaScript without a JavaScript coverage report; it is not directly comparable to the Python-only 53.26% unit coverage above. Sonar findings and ratings are tool results, not a substitute for security review.
 
-## Known review risks
+### Known review risks
 
 - Assignment file parsing and BLOB delivery still need manual security review.
 - The process-local login limiter does not provide distributed throttling.
@@ -65,11 +129,11 @@ Sonar's 34.6% covers its analyzed project scope, including JavaScript without a 
 - SQLite data and the assignment BLOB share the database volume and need controlled backup/restore.
 - Unit coverage remains above the existing report's 50% fail threshold but does not prove integration or browser behavior.
 
-No 80% coverage threshold is claimed. Any remediation must be measured against a later exact SHA and a fresh Sonar export.
+The historical baseline did not evaluate an 80% condition. The later analysis above did evaluate an 80% new-code coverage condition and failed it.
 
-## Bug findings at the analyzed revision
+### Bug findings at the historical revision
 
-The API reported five `MINOR` bugs for the analyzed revision. All are instances of `Web:TableWithoutCaptionCheck`: each table lacks an accessible caption. They are real accessibility defects, not false positives or justified exceptions. Fix them by adding concise, meaningful `<caption>` text to each table; this is outside the Sonar-evidence changes in this PR, so no finding is marked fixed or accepted. The normalized finding list is in [reports/sonar-bugs-deb425e5.json](reports/sonar-bugs-deb425e5.json); its descriptions summarize the accessibility issue rather than quote the API message verbatim. Locations refer to the analyzed `deb425e5` source, not a later merged revision.
+The historical API reported five `MINOR` bugs for that revision. All were instances of `Web:TableWithoutCaptionCheck`, involving tables without accessible captions. At the time, they were assessed as real defects requiring fixes; the newer server dispositions are documented above. The normalized historical finding list is in [reports/sonar-bugs-deb425e5.json](reports/sonar-bugs-deb425e5.json); its descriptions summarize the accessibility issue rather than quote the API message verbatim. Locations refer to the analyzed `deb425e5` source, not a later merged revision.
 
 | Rule | Severity | Location | Finding and disposition |
 |---|---|---|---|
