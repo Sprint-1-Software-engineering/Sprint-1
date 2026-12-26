@@ -47,3 +47,5 @@ acceptance needs an observed result on the submitted source, not just an old gre
 I performed computer-assisted teacher/student form journeys and eleven independent HTTP privacy/static-path probes on 57a1638, verified a browser download against its source hash, and found the Clear filters reset-order bug. I fixed the native reset scheduling and added a real browser regression in [8077300](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/80773005b661fe565f78d4ae50c408be5af70846), tracked in [#128](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/128). The test failed before the fix and passed afterwards.
 
 The clean corrected source passed 159 unit (74.97%), 87 integration, 32 tooling, and 35 E2E-group tests (31 browser + 4 fixture checks) in the local Python environment. See [acceptance results](../Acceptance-Results.md). Docker CI/port evidence belongs to its actual runs/authors; I did not run local Docker. Final Sonar, peer-reviewed release and real team rehearsal remain separate gates.
+
+Review PR: [#130](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/130).
