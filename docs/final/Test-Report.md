@@ -9,32 +9,52 @@ suites are counted separately and are never added together.
 
 | Item | State |
 |---|---|
-| Latest Final tests run (all four suites, one commit) | **Complete**, [run 51150819669](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51150819669): unit 159, integration 87, tooling 32, browser 34, all passed |
-| Unit coverage gate (50%) | Passed, 74.97% |
-| Browser E2E against the **Docker app** (disposable Compose project, Chromium) | 34 of 34 passed in that run |
-| Browser E2E against a local process (Windows, Chromium) | 30 of 30 passed on an earlier commit |
-| Re-run on the final release candidate | **Pending**, after the final merge |
+| Final candidate: merged `develop` `6f2349f6b93d6ed2cc48675f308a550b44aeb917` (after #130) | All four suites passed at this one commit in [Final tests run 51940042664](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51940042664); artifact downloaded and read, summary `COMPLETE` |
+| Unit | 159 tests, all passed |
+| HTTP integration | 87 tests, all passed |
+| Tooling (delivery scripts and runner checks) | 32 tests, all passed |
+| Browser E2E against the **Docker app** (disposable Compose project, Chromium) | 35 tests, all passed: 31 browser tests + 4 fixture checks without a browser (counted from the JUnit file) |
+| Unit-only coverage gate (50%) | Passed, 74.97% (statement coverage of `src/*.py` from `tests/unit` only) |
+| Docker startup, persistence and recovery | Passed in [Final Docker validation run 51940042246](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51940042246) on the same SHA (build, readiness, recreation, backup and restore; artifact downloaded and read) |
+| Manual acceptance, jury-day rehearsal | **Not done by me**; not claimed |
+| Re-run needed | Only if another change is merged into `develop` or Toprak tags a different commit; pull request #107 (student dashboard pages) is still open |
+
+The four suites are reported separately and are never added together (159, 87, 32 and 35 are four different counts).
 
 ## Tested commit
 
-Two states were tested; each report carries its own commit in `reports/<suite>/metadata.json` (with command,
-Python and platform, start and end time, result).
+### Final candidate (current)
 
-- **GitHub Actions, Final tests run 51150819669 (latest).** Pull request head `d56060e710dae4cba36c6199b871c50cf7a12b17`;
-  the checkout under test was the merge commit `dd7c06eed8269c7bac3a6c103d52bc1ab7d50b60` (that head merged into `develop`).
-  Ubuntu, Python 3.12.16, Docker Compose v5.1.3, Playwright 1.66.1 with Chromium. The Docker app ran in the
-  disposable project `tbe2e-1797968205-31208` on a random host port and the browser target was `http://127.0.0.1:<that port>`.
-  The summary in the artifact (`summary.txt`) reads `COMPLETE` and covers this one commit. The artifact also holds JUnit,
-  metadata, `environment.txt` and the container `service.log`.
-- **Earlier GitHub Actions runs.** [Run 51140689716](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51140689716)
-  (merge `69f3435`, head `8c6535b`): 159, 87, 14 and 30 passed, the first Docker browser run. [Run 51149966299](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51149966299)
-  (merge `0e07851`, head `330046d`): 159, 87, 32 and 30 passed, the first run with the one-commit summary.
-- **Local, Windows.** Code commit `a6567987ee5142edcfe9fb5d90ac37fee763c619` (`develop` `cfa059c` plus this branch's tests),
-  local `python src/server.py` target, Python 3.12.10.
+- **SHA** `6f2349f6b93d6ed2cc48675f308a550b44aeb917`: `develop` after #130 (clear-filters fix and its browser regression test).
+- **Run:** [Final tests 51940042664](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51940042664), push to `develop`. `commit.txt` says `Pull request head: none`, so the
+  checkout under test is this commit itself. The metadata of all four suites (`unit`, `integration`, `tooling`, `e2e`) carries
+  that same SHA, `workingTreeClean` is true, and the summary reads `Status: COMPLETE, all four suites passed at this commit`.
+- **Environment:** Ubuntu, Python 3.12.16, Docker Compose v5.1.3, Playwright 1.66.1 with Chromium. The Docker app ran in the disposable
+  Compose project `tbe2e-1798283917-26813` on host port 51011 and was removed with its volume at the end; the browser target was
+  `http://127.0.0.1:51011`. The E2E step took 38 seconds.
+- **E2E counts** come from `reports/e2e/junit.xml`: 35 `testcase` elements, 0 failures, 0 errors, 0 skipped.
+  31 are browser tests and 4 are fixture checks in `test_target_isolation.py`. The one new browser test since the previous
+  candidate is `test_clear_filters_reloads_calendar_after_reset_defaults` in `test_lessons.py`.
+- **Docker:** [Final Docker validation run 51940042246](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51940042246) (`scripts/final/container-smoke.sh`) passed on the same SHA:
+  non-root writes, accounts, connection, exact file bytes and private paths survive, then a backup is restored into a fresh volume and
+  the container is healthy again. This is Berke's script; I read its result, I did not write it.
+- No local re-run was made for this SHA: the CI artifact already covers all four suites at this commit, and a local run would only
+  repeat it without Docker.
 
-Commits after ``d56060e`` change only documents. The release-candidate re-run will have a different SHA and
-will replace this section.
+### Earlier results (historical, not the final source)
 
+These were correct for the commits named, but `src/workspace.js` and one E2E test changed afterwards, so they do not cover the final candidate.
+
+- `develop` `57a16383765e5f6863ac1bad46b6c5a008456c0c` (after #124, #122, #126, #127): [Final tests run 51937014561](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51937014561),
+  artifact read: 159, 87, 32 and 34 passed; unit coverage 74.97%. The same four counts passed locally on Windows with a local-process app.
+- `develop` `de14146cec11968439d0886279a065b7883b4282`: same counts locally; [push run 51932252974](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51932252974) passed every step
+  (artifact not downloaded).
+- Pull request run [51150819669](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51150819669): head `d56060e710dae4cba36c6199b871c50cf7a12b17`, merge checkout `dd7c06eed8269c7bac3a6c103d52bc1ab7d50b60`:
+  159, 87, 32 and 34 passed; Docker project `tbe2e-1797968205-31208`.
+- [Run 51149966299](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51149966299) (merge `0e07851`): 159, 87, 32 and 30 passed, the first run with the one-commit summary.
+  [Run 51140689716](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51140689716) (merge `69f3435`): 159, 87, 14 and 30 passed, the first Docker browser run.
+- Local, Windows: code commit `a6567987ee5142edcfe9fb5d90ac37fee763c619` (`develop` `cfa059c` plus this branch's tests), local
+  `python src/server.py` target, Python 3.12.10.
 ## Results
 
 | Suite | Tests | Passed | Failed | Where it ran |
@@ -42,7 +62,7 @@ will replace this section.
 | Unit (`tests/unit`) | 159 | 159 | 0 | CI and local |
 | Integration (real HTTP, temporary SQLite) | 87 | 87 | 0 | CI (Final tests) and local |
 | Delivery tooling (`test_delivery_tools.py` 14, `test_final_runner.py` 18; not HTTP) | 32 | 32 | 0 | CI (Final tests) and local |
-| Browser E2E (Chromium; 30 browser tests and 4 fixture checks without a browser) | 34 | 34 | 0 | CI against the Docker app |
+| Browser E2E (Chromium; 31 browser tests and 4 fixture checks without a browser) | 35 | 35 | 0 | CI against the Docker app |
 
 `python -m unittest discover -s tests` now finds 276 tests (159 unit + 85 HTTP + 32 tooling) and
 `-p integration_assignments.py` runs 2 more; 258 and 2 passed in CI before the runner checks were added, and the 276 are
@@ -96,7 +116,7 @@ Run against a real server and database; nothing is mocked on the success path.
 | File | What it proves |
 |---|---|
 | `test_user_journey.py` | Registration form → sign-in form → invitation created and accepted → slot published → lesson requested → approved → assignment shared → file downloaded with an identical SHA-256 |
-| `test_lessons.py` | Reject; cancel before start by student and teacher, pending and approved; started lesson cannot be cancelled (server 409 and no button); overlapping slot refused, adjacent accepted; past and backwards slots refused; second approval for the same slot refused; double actions blocked while a change is in flight; calendar refresh fails after a real approval and is recovered; publish outage leaves the form usable |
+| `test_lessons.py` | Reject; cancel before start by student and teacher, pending and approved; started lesson cannot be cancelled (server 409 and no button); overlapping slot refused, adjacent accepted; past and backwards slots refused; second approval for the same slot refused; double actions blocked while a change is in flight; calendar refresh fails after a real approval and is recovered; publish outage leaves the form usable; clearing the filters reloads the calendar after the form reset (added with #130, written by the author of that fix, not part of my mutation check) |
 | `test_assignments.py` | PDF, PNG and JPEG downloads match byte for byte; outsider student and teacher get 403 on detail and file, anonymous and bad tokens get 401; unconnected student, unknown student and a student sender are refused; four invalid files refused in the form with nothing stored; exactly 10 MiB accepted, one byte more gets 413 |
 | `test_target_isolation.py` | Fixture checks without a browser: expiry edits go into the Compose container and never a host database file, even if both variables are set (review finding by Berke, fixed) |
 | `test_sessions_and_invitations.py` | Wrong password, wrong role and missing role; per-account login limit (429, other account on the same address still signs in); unknown and expired sessions return to sign-in; an unfinished form is not sent after the session ended; wrong, malformed, foreign, expired, reused invitation codes; connected student cannot be invited again; invalid address blocked |
@@ -144,12 +164,12 @@ Versions: Playwright 1.66.1, pytest-playwright 0.10.0, pytest 9.2.0, Chromium on
 
 ## Pending work
 
-- Re-run everything on the final release candidate after the final merge, and update the SHA above.
+- If another change is merged, or Toprak tags a commit other than `6f2349f`, run the four suites again on that commit and update the SHA above. #107 is open and would require this.
 - Berke reviewed the Docker contract ([review on the pull request](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/124)):
   the `BASE_URL` target, the disposable `tbe2e-*` project and its volume cleanup, and the unchanged container runtime match.
   His one finding (database path taking precedence over the Compose project) is fixed in `d56060e`. He did not rerun Docker locally.
-- A teammate must still review the latest head of the pull request.
+- Pull request #124 was approved by Berke and merged by Toprak on 24 December 2026; Berke's Docker-contract finding was fixed before the merge.
 - Docker is not installed on the development machine, so the Docker run is evidenced by the CI runs only; it needs
   Docker Compose 2.24.4 or later.
-- Not done: other browsers, automated accessibility scan, performance and recovery measurements, SonarQube
-  (Mehmet), and a jury-day rehearsal.
+- Not done by me: other browsers, automated accessibility scan, performance measurements, a jury-day
+  rehearsal, and any check of Mehmet's SonarQube work (#122).
