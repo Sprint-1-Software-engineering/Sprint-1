@@ -1,0 +1,269 @@
+{
+    "task":  {
+                 "id":  "AaKz3-3kMfylqWpBzP9P",
+                 "type":  "REPORT",
+                 "componentKey":  "tutorbridge",
+                 "analysisId":  "AaKz3_Uw8uml29KXpE2n",
+                 "status":  "SUCCESS",
+                 "submittedAt":  "2026-12-26T19:42:06+0000",
+                 "startedAt":  "2026-12-26T19:42:08+0000",
+                 "executedAt":  "2026-12-26T19:42:12+0000",
+                 "executionTimeMs":  4695,
+                 "warningCount":  2
+             },
+    "analysis":  {
+                     "key":  "AaKz3_Uw8uml29KXpE2n",
+                     "date":  "2026-12-26T19:35:27+0000",
+                     "events":  [
+                                    {
+                                        "key":  "AaKz4AI18uml29KXpFKK",
+                                        "category":  "QUALITY_GATE",
+                                        "name":  "Passed",
+                                        "description":  ""
+                                    },
+                                    {
+                                        "key":  "AaKz4AI48uml29KXpFKL",
+                                        "category":  "VERSION",
+                                        "name":  "final-2026"
+                                    }
+                                ],
+                     "projectVersion":  "final-2026",
+                     "manualNewCodePeriodBaseline":  false,
+                     "revision":  "9c2954ea3664040aaf40d55086ee43b35a385fb1",
+                     "detectedCI":  "undetected"
+                 },
+    "qualityGate":  {
+                        "projectStatus":  {
+                                              "status":  "OK",
+                                              "conditions":  [
+                                                                 {
+                                                                     "status":  "OK",
+                                                                     "metricKey":  "new_reliability_rating",
+                                                                     "comparator":  "GT",
+                                                                     "periodIndex":  1,
+                                                                     "errorThreshold":  "1",
+                                                                     "actualValue":  "1"
+                                                                 },
+                                                                 {
+                                                                     "status":  "OK",
+                                                                     "metricKey":  "new_security_rating",
+                                                                     "comparator":  "GT",
+                                                                     "periodIndex":  1,
+                                                                     "errorThreshold":  "1",
+                                                                     "actualValue":  "1"
+                                                                 },
+                                                                 {
+                                                                     "status":  "OK",
+                                                                     "metricKey":  "new_maintainability_rating",
+                                                                     "comparator":  "GT",
+                                                                     "periodIndex":  1,
+                                                                     "errorThreshold":  "1",
+                                                                     "actualValue":  "1"
+                                                                 },
+                                                                 {
+                                                                     "status":  "OK",
+                                                                     "metricKey":  "new_coverage",
+                                                                     "comparator":  "LT",
+                                                                     "periodIndex":  1,
+                                                                     "errorThreshold":  "80",
+                                                                     "actualValue":  "100.0"
+                                                                 },
+                                                                 {
+                                                                     "status":  "OK",
+                                                                     "metricKey":  "new_duplicated_lines_density",
+                                                                     "comparator":  "GT",
+                                                                     "periodIndex":  1,
+                                                                     "errorThreshold":  "3",
+                                                                     "actualValue":  "0.0"
+                                                                 }
+                                                             ],
+                                              "periods":  [
+                                                              {
+                                                                  "index":  1,
+                                                                  "mode":  "PREVIOUS_VERSION",
+                                                                  "date":  "2026-12-24T15:24:05+0000"
+                                                              }
+                                                          ],
+                                              "ignoredConditions":  false,
+                                              "period":  {
+                                                             "mode":  "PREVIOUS_VERSION",
+                                                             "date":  "2026-12-24T15:24:05+0000"
+                                                         },
+                                              "caycStatus":  "compliant"
+                                          }
+                    },
+    "measures":  {
+                     "component":  {
+                                       "key":  "tutorbridge",
+                                       "name":  "TutorBridge",
+                                       "qualifier":  "TRK",
+                                       "measures":  [
+                                                        {
+                                                            "metric":  "sqale_index",
+                                                            "value":  "202",
+                                                            "bestValue":  false
+                                                        },
+                                                        {
+                                                            "metric":  "coverage",
+                                                            "value":  "73.7",
+                                                            "bestValue":  false
+                                                        },
+                                                        {
+                                                            "metric":  "new_coverage",
+                                                            "periods":  [
+                                                                            {
+                                                                                "index":  1,
+                                                                                "value":  "100.0",
+                                                                                "bestValue":  true
+                                                                            }
+                                                                        ],
+                                                            "period":  {
+                                                                           "index":  1,
+                                                                           "value":  "100.0",
+                                                                           "bestValue":  true
+                                                                       }
+                                                        },
+                                                        {
+                                                            "metric":  "lines_to_cover",
+                                                            "value":  "1715"
+                                                        },
+                                                        {
+                                                            "metric":  "vulnerabilities",
+                                                            "value":  "0",
+                                                            "bestValue":  true
+                                                        },
+                                                        {
+                                                            "metric":  "line_coverage",
+                                                            "value":  "72.7",
+                                                            "bestValue":  false
+                                                        },
+                                                        {
+                                                            "metric":  "new_lines_to_cover",
+                                                            "periods":  [
+                                                                            {
+                                                                                "index":  1,
+                                                                                "value":  "3"
+                                                                            }
+                                                                        ],
+                                                            "period":  {
+                                                                           "index":  1,
+                                                                           "value":  "3"
+                                                                       }
+                                                        },
+                                                        {
+                                                            "metric":  "uncovered_lines",
+                                                            "value":  "469",
+                                                            "bestValue":  false
+                                                        },
+                                                        {
+                                                            "metric":  "duplicated_lines_density",
+                                                            "value":  "8.1",
+                                                            "bestValue":  false
+                                                        },
+                                                        {
+                                                            "metric":  "bugs",
+                                                            "value":  "0",
+                                                            "bestValue":  true
+                                                        },
+                                                        {
+                                                            "metric":  "new_uncovered_lines",
+                                                            "periods":  [
+                                                                            {
+                                                                                "index":  1,
+                                                                                "value":  "0",
+                                                                                "bestValue":  true
+                                                                            }
+                                                                        ],
+                                                            "period":  {
+                                                                           "index":  1,
+                                                                           "value":  "0",
+                                                                           "bestValue":  true
+                                                                       }
+                                                        },
+                                                        {
+                                                            "metric":  "code_smells",
+                                                            "value":  "21",
+                                                            "bestValue":  false
+                                                        },
+                                                        {
+                                                            "metric":  "security_hotspots",
+                                                            "value":  "0",
+                                                            "bestValue":  true
+                                                        }
+                                                    ]
+                                   }
+                 },
+    "workspace":  {
+                      "component":  {
+                                        "key":  "tutorbridge:src/workspace.js",
+                                        "name":  "workspace.js",
+                                        "qualifier":  "FIL",
+                                        "path":  "src/workspace.js",
+                                        "language":  "js",
+                                        "measures":  [
+                                                         {
+                                                             "metric":  "coverage",
+                                                             "value":  "95.4",
+                                                             "bestValue":  false
+                                                         },
+                                                         {
+                                                             "metric":  "lines_to_cover",
+                                                             "value":  "306"
+                                                         },
+                                                         {
+                                                             "metric":  "uncovered_lines",
+                                                             "value":  "17",
+                                                             "bestValue":  false
+                                                         },
+                                                         {
+                                                             "metric":  "new_lines_to_cover",
+                                                             "periods":  [
+                                                                             {
+                                                                                 "index":  1,
+                                                                                 "value":  "3"
+                                                                             }
+                                                                         ],
+                                                             "period":  {
+                                                                            "index":  1,
+                                                                            "value":  "3"
+                                                                        }
+                                                         },
+                                                         {
+                                                             "metric":  "new_coverage",
+                                                             "periods":  [
+                                                                             {
+                                                                                 "index":  1,
+                                                                                 "value":  "100.0",
+                                                                                 "bestValue":  true
+                                                                             }
+                                                                         ],
+                                                             "period":  {
+                                                                            "index":  1,
+                                                                            "value":  "100.0",
+                                                                            "bestValue":  true
+                                                                        }
+                                                         },
+                                                         {
+                                                             "metric":  "line_coverage",
+                                                             "value":  "94.4",
+                                                             "bestValue":  false
+                                                         },
+                                                         {
+                                                             "metric":  "new_uncovered_lines",
+                                                             "periods":  [
+                                                                             {
+                                                                                 "index":  1,
+                                                                                 "value":  "0",
+                                                                                 "bestValue":  true
+                                                                             }
+                                                                         ],
+                                                             "period":  {
+                                                                            "index":  1,
+                                                                            "value":  "0",
+                                                                            "bestValue":  true
+                                                                        }
+                                                         }
+                                                     ]
+                                    }
+                  }
+}

@@ -1,6 +1,26 @@
 # SonarQube and Technical Debt Report
 
-Status: a real local SonarQube analysis of merged `develop` completed on 26 December 2026. Its quality gate is **ERROR**, not passed. The earlier `deb425e5` analysis remains a historical baseline below; its evidence files have not been overwritten.
+Status: the follow-up SonarQube analysis of PR source `9c2954ea3664040aaf40d55086ee43b35a385fb1` completed on 26 December 2026 and its quality gate is **OK**. Earlier `6f2349f` and `deb425e5` analyses remain historical records below; their evidence files have not been overwritten.
+
+## Completed JavaScript coverage analysis: 26 December 2026
+
+- Analyzed revision: `9c2954ea3664040aaf40d55086ee43b35a385fb1`; the later evidence commit is not the analyzed SHA. Its application sources match the tested `e68ca642fc0ce0b23f9022b4374a981882669e58` commit.
+- SonarQube Community Edition `9.9.8.100196`; SonarScanner CLI `8.5.0.16571`; project key `tutorbridge`. The authenticated scanner ran in its container against a clean clone of the exact revision, with the two generated reports copied into `reports/sonar/`.
+- Compute Engine task `AaKz3-3kMfylqWpBzP9P` finished **SUCCESS** at `2026-12-26T19:42:12Z`; analysis `AaKz3_Uw8uml29KXpE2n` reports gate **OK**. [Sanitized server evidence](reports/sonar-analysis-9c2954e.json), [scanner log excerpt](reports/sonar-scanner-9c2954e-excerpt.txt), [LCOV](reports/javascript-coverage-e68ca64.lcov), [Python coverage XML](reports/python-coverage-9c2954e.xml), [local dashboard](http://127.0.0.1:9000/dashboard?id=tutorbridge) and [server task](http://127.0.0.1:9000/api/ce/task?id=AaKz3-3kMfylqWpBzP9P).
+- The scanner log states `Sensor JavaScript/TypeScript Coverage [javascript]` and `Analysing [/usr/src/reports/sonar/lcov.info]`; the Python sensor separately parsed `/usr/src/reports/sonar/python-coverage.xml`. Sonar reports `src/workspace.js` line coverage **94.4%** (289/306), corroborating JavaScript coverage import.
+- The new-code period remains `PREVIOUS_VERSION`, starting `2026-12-24T15:24:05Z`; it was not changed. Sonar reports **3** new lines to cover, **0** uncovered, all in `src/workspace.js`. The earlier `6f2349f` server result reported 1 new coverable line; these are the separate results returned by the server, not a recalculated historical result.
+
+| New-code metric | Comparator and error threshold | Actual | Result |
+| --- | --- | ---: | --- |
+| Reliability rating | greater than 1 | 1 | OK |
+| Security rating | greater than 1 | 1 | OK |
+| Maintainability rating | greater than 1 | 1 | OK |
+| Coverage | less than 80% | 100.0% | OK |
+| Duplicated lines density | greater than 3% | 0.0% | OK |
+
+Sonar overall coverage is **73.7%**, line coverage **72.7%**, with 1,715 lines to cover and 469 uncovered. Bugs, vulnerabilities and security hotspots are each 0; code smells remain 21 and technical debt is 202 minutes. These Sonar measurements combine its project scope and are distinct from the **74.97% Python unit-only statement coverage**. Findings are tool results, not a substitute for review.
+
+The scanner warned that Python 2 and 3 were both assumed and that Node.js 22 was not recommended by this server's analyzer (which recommends Node.js 16 or 18). It also reported a JGit filesystem timestamp measurement warning. No JavaScript coverage path-resolution warning was reported.
 
 ## JavaScript coverage follow-up
 
@@ -30,7 +50,7 @@ The following runs used clean commit `e68ca642fc0ce0b23f9022b4374a981882669e58` 
 - The [captured LCOV](reports/javascript-coverage-e68ca64.lcov) is 10,877 bytes, SHA-256 `87db60b9661ceccc7fe9de162f2b218e213e6ea1ed3149a37060aee524d0e263`. Both `SF` paths exist in the analyzed source: `src/script.js` has 244/458 LCOV lines hit, and `src/workspace.js` has 289/306. `DA:277,3` records execution of the reset callback's `requestSubmit` line. These V8/LCOV figures are not Python coverage or Sonar's new-code calculation.
 - During development, the existing clear-filters regression hit line 277; a separate real browser test that did not reset the form reported `DA:277,0`. This checks that the result is not just a default hit.
 
-Docker was started and the original local SonarQube `9.9.8.100196` service is **UP**, but anonymous authentication is invalid and its measures API returns HTTP 401. No Sonar token is available in the execution environment. An authorized token with project Browse and Execute Analysis permissions is required to upload and inspect a new analysis. No new server task, LCOV import or gate result is claimed; the most recent verified server gate remains the **ERROR** documented below.
+The first follow-up attempt was blocked by the stopped Docker service and missing authentication. Docker was started and a user-provided token enabled the completed analysis above; its earlier **ERROR** result remains documented below as history.
 
 ## Merged-source analysis: 26 December 2026
 
