@@ -7,7 +7,7 @@
 Role: QA and independent verification. For the final I wrote the automated integration and browser
 end-to-end test layer and the focused unit tests for the assignment module.
 
-- `tests/e2e/`: 30 Playwright (Chromium) tests against a real server and database, including a journey from the
+- `tests/e2e/`: 31 Playwright (Chromium) tests and 4 fixture checks against a real server and database, including a journey from the
   registration form to a hash-checked file download, and risk-based failure cases (third-party access, expired
   session and invitation, invalid files, overlaps, start-time limit, double actions, list-refresh recovery).
 - `tests/run_final_tests.py`: runs unit, integration, tooling and browser suites separately and writes JUnit plus a
