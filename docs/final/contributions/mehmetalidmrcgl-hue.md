@@ -26,7 +26,7 @@ SonarQube configuration and technical debt reporting; architecture and defense m
 
 ## Final verification
 
-- Added test-only Chromium JavaScript coverage collection and LCOV conversion for #131, without replacing Berat's browser tests or Python unit coverage. The follow-up Sonar server run remains blocked by the unavailable local service; see the [report](../SonarQube-and-Debt.md).
+- Added test-only Chromium JavaScript coverage collection and LCOV conversion for #131, without replacing Berat's browser tests or Python unit coverage. At `e68ca642fc0ce0b23f9022b4374a981882669e58`, all four suites passed and the real LCOV was captured. The Sonar server is running but a new analysis requires an authorized token; see the [report](../SonarQube-and-Debt.md).
 - At merged source `6f2349f6b93d6ed2cc48675f308a550b44aeb917`, `python scripts/final/run_sonar_analysis.py --coverage-only` passed: 159 unit tests, 951 statements, 713 covered, 74.97% Python statement coverage. [Coverage XML](../reports/coverage-6f2349f.xml).
 - SonarQube task `AaKyUfdfoVR5rws4hbXB` succeeded, analysis `AaKyUf44vXOisDOKaklq` reported quality gate **ERROR** because new-code coverage was 0.0% against 80%. Overall Sonar coverage was 48.9%, over a wider scope including JavaScript without a JavaScript coverage report; it is not the Python unit figure. See the [updated report](../SonarQube-and-Debt.md) and [sanitized API evidence](../reports/sonar-analysis-6f2349f.json).
 - The five earlier caption bugs are `CLOSED / FIXED` in the new server result. The report commit follows the analyzed SHA and does not represent another product-code analysis.

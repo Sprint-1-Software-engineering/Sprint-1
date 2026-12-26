@@ -20,7 +20,17 @@ python scripts/final/run_sonar_analysis.py --coverage-only
 
 The browser command fails if the tests, collection, source matching or conversion fail; it removes a previous LCOV before starting. Python coverage remains unit-only with the existing 50% gate. Both generated reports are under ignored `reports/sonar/`, so the historical evidence below is not overwritten. The manual Sonar workflow runs the same collection before scanning. For a local scan, supply an authorized `SONAR_HOST_URL` and `SONAR_TOKEN`, generate LCOV first, then run `python scripts/final/run_sonar_analysis.py` with `sonar-scanner` on PATH. Wait for the Compute Engine task and inspect its quality gate and the scanner's LCOV import log; producing LCOV alone is not a successful Sonar analysis.
 
-The original local Sonar service and Docker daemon were unavailable for this follow-up. No new server task, import or gate result is claimed; the most recent verified server gate remains the **ERROR** documented below.
+### Follow-up execution: 26 December 2026
+
+The following runs used clean commit `e68ca642fc0ce0b23f9022b4374a981882669e58` (the subsequent evidence commit does not change application or test code). On Windows `PYTHONUTF8=1` was set for the runner output:
+
+- `python tests/run_final_tests.py unit integration tooling e2e --output reports/checks --require-complete`: unit 159, tooling 32 and browser 35 passed; the first integration attempt failed with Windows `ConnectionAbortedError` while the coverage browser suite ran concurrently.
+- `python tests/run_final_tests.py integration --output reports/checks --require-complete`: 87 passed on the same clean commit; the runner's combined summary then reported **COMPLETE** for all four suites.
+- `npm run test:js-coverage`: 2 passed. `python scripts/final/run_js_coverage.py`: 35 passed against the local process, with actual Chromium coverage. `python scripts/final/run_sonar_analysis.py --coverage-only`: 159 passed, 713/951 statements, **74.97%** Python unit coverage, above the unchanged 50% gate.
+- The [captured LCOV](reports/javascript-coverage-e68ca64.lcov) is 10,877 bytes, SHA-256 `87db60b9661ceccc7fe9de162f2b218e213e6ea1ed3149a37060aee524d0e263`. Both `SF` paths exist in the analyzed source: `src/script.js` has 244/458 LCOV lines hit, and `src/workspace.js` has 289/306. `DA:277,3` records execution of the reset callback's `requestSubmit` line. These V8/LCOV figures are not Python coverage or Sonar's new-code calculation.
+- During development, the existing clear-filters regression hit line 277; a separate real browser test that did not reset the form reported `DA:277,0`. This checks that the result is not just a default hit.
+
+Docker was started and the original local SonarQube `9.9.8.100196` service is **UP**, but anonymous authentication is invalid and its measures API returns HTTP 401. No Sonar token is available in the execution environment. An authorized token with project Browse and Execute Analysis permissions is required to upload and inspect a new analysis. No new server task, LCOV import or gate result is claimed; the most recent verified server gate remains the **ERROR** documented below.
 
 ## Merged-source analysis: 26 December 2026
 
