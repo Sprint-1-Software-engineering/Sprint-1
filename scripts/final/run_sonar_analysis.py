@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REPORT = PROJECT_ROOT / "docs" / "final" / "reports" / "coverage.xml"
+REPORT = PROJECT_ROOT / "reports" / "sonar" / "python-coverage.xml"
 
 
 def run(command):
@@ -70,6 +70,10 @@ def main():
         return 2
     if scanner is None:
         print("Sonar analysis not started: sonar-scanner is not on PATH.")
+        return 2
+    javascript_report = PROJECT_ROOT / "reports" / "sonar" / "lcov.info"
+    if not javascript_report.is_file() or javascript_report.stat().st_size == 0:
+        print("Sonar analysis not started: generate JavaScript LCOV with scripts/final/run_js_coverage.py.")
         return 2
 
     run([

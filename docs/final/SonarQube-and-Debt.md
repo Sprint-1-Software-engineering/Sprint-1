@@ -2,6 +2,26 @@
 
 Status: a real local SonarQube analysis of merged `develop` completed on 26 December 2026. Its quality gate is **ERROR**, not passed. The earlier `deb425e5` analysis remains a historical baseline below; its evidence files have not been overwritten.
 
+## JavaScript coverage follow-up
+
+[#131](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/131) tracks the new-code gate. The existing Chromium tests can now collect V8 precise coverage using test-only CDP sessions, starting before navigation and collecting across pages and contexts. Only same-origin `src/*.js` files whose browser source matches the checked-out source are converted to LCOV. The converter initializes unreported delta ranges as uncovered, rather than inventing hits. The generated `reports/sonar/lcov.info` is separate from the Python unit-only report and is not committed.
+
+From the repository root, with Python, Node.js and Chromium prerequisites:
+
+```text
+python -m pip install -r requirements-e2e.txt
+npm ci
+python -m playwright install chromium
+npm run test:js-coverage
+python tests/run_final_tests.py unit integration tooling --output reports/checks
+python scripts/final/run_js_coverage.py
+python scripts/final/run_sonar_analysis.py --coverage-only
+```
+
+The browser command fails if the tests, collection, source matching or conversion fail; it removes a previous LCOV before starting. Python coverage remains unit-only with the existing 50% gate. Both generated reports are under ignored `reports/sonar/`, so the historical evidence below is not overwritten. The manual Sonar workflow runs the same collection before scanning. For a local scan, supply an authorized `SONAR_HOST_URL` and `SONAR_TOKEN`, generate LCOV first, then run `python scripts/final/run_sonar_analysis.py` with `sonar-scanner` on PATH. Wait for the Compute Engine task and inspect its quality gate and the scanner's LCOV import log; producing LCOV alone is not a successful Sonar analysis.
+
+The original local Sonar service and Docker daemon were unavailable for this follow-up. No new server task, import or gate result is claimed; the most recent verified server gate remains the **ERROR** documented below.
+
 ## Merged-source analysis: 26 December 2026
 
 - Analyzed revision: `6f2349f6b93d6ed2cc48675f308a550b44aeb917`, the `develop` head when the analysis began. The report commit is later than this SHA: it changes documentation and evidence, not the analyzed product code. It is not a new product analysis.

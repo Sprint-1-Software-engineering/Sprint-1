@@ -24,6 +24,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import unquote, urlsplit
 from contextlib import closing
 from pathlib import Path
 
@@ -46,6 +47,99 @@ _CONTAINER_SCRIPT = (
 
 def pytest_addoption(parser):
     parser.addoption("--app-log", default=None, help="file that receives the local app's output")
+    parser.addoption("--js-coverage-raw", default=None, help="write Chromium coverage for LCOV conversion")
+
+
+@pytest.fixture(scope="session")
+def js_coverage(request, target):
+    output = request.config.getoption("--js-coverage-raw")
+    if not output:
+        yield None
+        return
+    records = []
+    yield records
+    if not records:
+        raise RuntimeError("No application JavaScript coverage was collected")
+    Path(output).write_text(json.dumps(records), encoding="utf-8")
+
+
+@pytest.fixture
+def new_context(new_context, js_coverage, target, browser_name):
+    if js_coverage is None:
+        yield new_context
+        return
+    if browser_name != "chromium":
+        raise RuntimeError("JavaScript coverage requires Chromium")
+    contexts = []
+    origin = urlsplit(target.base_url)
+
+    def create_context(**kwargs):
+        context = new_context(**kwargs)
+        pages = []
+        original_close = context.close
+
+        def capture(page):
+            if page.url != "about:blank":
+                raise RuntimeError("Cannot start JavaScript coverage before navigation")
+            session = context.new_cdp_session(page)
+            sources = {}
+            errors = []
+
+            def parsed(event):
+                url = urlsplit(event["url"])
+                if (url.scheme, url.netloc) != (origin.scheme, origin.netloc):
+                    return
+                relative = Path(unquote(url.path).lstrip("/"))
+                source = (ROOT / "src" / relative).resolve()
+                if source.suffix != ".js":
+                    return
+                if not source.is_relative_to(ROOT / "src") or not source.is_file():
+                    errors.append(f"Unknown application JavaScript source: {event['url']}")
+                    return
+                text = session.send("Debugger.getScriptSource", {"scriptId": event["scriptId"]})["scriptSource"]
+                if source.read_bytes().decode("utf-8") != text:
+                    errors.append(f"Browser JavaScript differs from source: {source}")
+                    return
+                sources[event["scriptId"]] = (source.relative_to(ROOT).as_posix(), text)
+
+            def take():
+                for entry in session.send("Profiler.takePreciseCoverage")["result"]:
+                    if entry["scriptId"] in sources and entry["functions"]:
+                        path, text = sources[entry["scriptId"]]
+                        js_coverage.append({"path": path, "source": text, "functions": entry["functions"]})
+
+            session.on("Debugger.scriptParsed", parsed)
+            session.send("Debugger.enable")
+            session.send("Profiler.enable")
+            session.send("Profiler.startPreciseCoverage", {"callCount": True, "detailed": True})
+            session.send("Page.enable")
+            session.on("Page.frameStartedNavigating", lambda _: take())
+            page.on("load", lambda _: take())
+            pages.append((page, session, take, errors))
+
+        def collect():
+            while pages:
+                page, session, take, errors = pages.pop()
+                if page.is_closed():
+                    raise RuntimeError("A page closed before JavaScript coverage was collected")
+                take()
+                session.send("Profiler.stopPreciseCoverage")
+                session.detach()
+                if errors:
+                    raise RuntimeError("; ".join(errors))
+
+        def close(*args, **kwargs):
+            collect()
+            return original_close(*args, **kwargs)
+
+        context.on("page", capture)
+        context.close = close
+        contexts.append(collect)
+        return context
+
+    yield create_context
+    for collect in contexts:
+        collect()
 
 
 class Target:
