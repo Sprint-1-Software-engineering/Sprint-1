@@ -18,4 +18,19 @@ On Windows with an isolated SQLite database, the real Python service ran at 127.
 | bash tests/e2e/run_docker.sh reports | Windows checkout produced a CRLF shell error. Docker was absent on Windows and in Ubuntu WSL. |
 | python tests/run_final_tests.py --require-complete --output reports | Incomplete because the Docker E2E report was absent. |
 
-The container check on default and alternate host ports and the full Docker browser journey remain pending. No fault injection was needed for the local UI pass.
+## GitHub Actions verification
+
+The final test log records PR head d67982fad4ee9c5f4651e7a1d122d1457ac2ed58
+and the tested merge checkout 23e9949c3d8304b4d97543c5d9937c3a6b9f6618.
+GitHub Actions on Ubuntu passed 159 Python unit tests with 74.97% unit
+coverage, 87 HTTP integration tests, and 32 tooling checks. The automated
+Docker suite passed 30 browser tests and 4 test-harness checks on host
+port 52035. The separate Docker startup, persistence, and recovery
+workflow also passed.
+
+- [Final tests and Docker browser E2E](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51929663115)
+- [Docker startup, persistence, and recovery](https://github.com/Sprint-1-Software-engineering/Sprint-1/actions/runs/51929663111)
+
+Docker was unavailable on the local Windows host, so the local attempt
+above did not run a container. The full manual Computer Use pass against
+Docker on both the default and alternate host ports remains pending.
