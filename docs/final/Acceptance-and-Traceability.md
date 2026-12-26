@@ -1,7 +1,8 @@
 # Final product acceptance and traceability
 
 Owner: Toprak Daldal. Prepared 16 December 2026 for [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114).
-Status: evidence mapping prepared; **final Docker product acceptance pending**.
+Status: mapping preserved; [26 December execution evidence and remaining gates](Acceptance-Results.md)
+now supplement this historical mapping. Local manual checks are not a Docker run or acceptance of every AC.
 
 ## Baseline and evidence boundary
 
