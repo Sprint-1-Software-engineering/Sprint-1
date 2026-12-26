@@ -272,9 +272,10 @@ bindForm("slots", async (data) => {
   return items.length ? "Availability loaded." : "No available slots.";
 });
 bindForm("calendar", loadCalendar);
-find("calendar").addEventListener("reset", () => queueMicrotask(() => {
+// Native reset defaults are applied after the reset event dispatch finishes.
+find("calendar").addEventListener("reset", () => setTimeout(() => {
   if (!find("workspace").hidden) find("calendar").requestSubmit();
-}));
+}, 0));
 find("refresh-connections").addEventListener("click", refreshConnections);
 find("refresh-assignments").addEventListener("click", refreshAssignments);
 
