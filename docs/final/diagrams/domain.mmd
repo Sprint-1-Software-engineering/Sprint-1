@@ -1,0 +1,53 @@
+classDiagram
+  class User {
+    +text id
+    +text name
+    +text email
+    +text password_hash
+    +role role
+  }
+  class AuthToken {
+    +text token
+    +text user_id
+    +text expires_at
+  }
+  class Invitation {
+    +text id
+    +text teacher_id
+    +text student_email
+    +text code_hash
+    +text expires_at
+    +text consumed_at
+  }
+  class Relationship {
+    +text teacher_id
+    +text student_id
+  }
+  class Availability {
+    +text id
+    +text teacher_id
+    +text start_time
+    +text end_time
+    +text deleted_at
+  }
+  class Booking {
+    +text id
+    +text teacher_id
+    +text student_id
+    +text availability_id
+    +text status
+  }
+  class Assignment {
+    +text id
+    +text teacher_id
+    +text student_id
+    +text title
+    +blob content
+  }
+  User "1" --> "0..*" AuthToken
+  User "1" --> "0..*" Invitation
+  User "1" --> "0..*" Relationship
+  User "1" --> "0..*" Availability
+  User "1" --> "0..*" Booking
+  Availability "1" --> "0..*" Booking
+  Relationship "1" --> "0..*" Assignment

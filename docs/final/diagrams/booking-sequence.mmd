@@ -1,0 +1,16 @@
+sequenceDiagram
+  actor Student
+  participant API as TutorBridge HTTP API
+  participant DB as SQLite
+  Student->>API: POST booking (availabilityId)
+  API->>API: Authenticate student and role
+  API->>DB: Verify relationship and future slot
+  API->>DB: BEGIN IMMEDIATE and insert pending booking
+  DB-->>API: Pending booking
+  API-->>Student: 201
+  actor Teacher
+  Teacher->>API: PATCH booking status approved
+  API->>DB: BEGIN IMMEDIATE and verify ownership and pending state
+  API->>DB: Reject overlapping approved booking
+  DB-->>API: Update approved
+  API-->>Teacher: 200
