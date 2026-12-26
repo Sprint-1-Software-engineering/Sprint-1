@@ -240,3 +240,27 @@ def test_availability_failure_leaves_the_form_usable(connected, new_context):
     form.get_by_label("Slot ends").fill(local_input(day_at(14, 11)))
     form.get_by_role("button", name="Publish slot").click()
     expect(form.locator("[role=status]")).to_contain_text("Slot published")
+
+
+def test_clear_filters_reloads_calendar_after_reset_defaults(api, connected, new_context):
+    teacher, student = connected
+    _, booking = pending_booking(api, teacher, student, 6)
+    api.set_status(teacher, booking, "rejected")
+    page = new_context().new_page()
+    pages.open_workspace(page, student)
+    form = page.locator("#calendar")
+    form.get_by_label("From", exact=True).fill(local_input(day_at(7, 0)))
+    form.get_by_label("To", exact=True).fill(local_input(day_at(8, 0)))
+    pages.apply_filters(page, "pending")
+    message = form.locator('[role="status"]')
+    expect(message).to_have_text("No lessons match these filters.")
+
+    form.get_by_role("button", name="Clear filters", exact=True).click()
+
+    expect(form.get_by_label("From", exact=True)).to_have_value("")
+    expect(form.get_by_label("To", exact=True)).to_have_value("")
+    expect(form.get_by_role("combobox", name="Status", exact=True)).to_have_value("")
+    expect(message).to_have_text("Lessons loaded.")
+    expect(pages.booking_rows(page)).to_have_count(1)
+    expect(row_for(page, "rejected")).to_be_visible()
+    assert status_of(api, student, booking) == "rejected"

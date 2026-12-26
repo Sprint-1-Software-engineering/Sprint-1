@@ -1,7 +1,7 @@
 # Final submission checklist
 
 Owner: Toprak Daldal; prepared 16 December 2026 under [#116](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/116)
-and acceptance [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114). **Preparation status, not final acceptance.**
+and acceptance [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114). **Updated 26 December; release and jury gates are still open.**
 Submission date supplied: 27 December 2026. Confirm the actual Teams cutoff and jury slot.
 Toprak is the single group submitter; every member still explains their own work.
 
@@ -12,19 +12,19 @@ Toprak is the single group submitter; every member still explains their own work
 | Team names/IDs/accounts/roles | [Team and Process](Team-and-Process.md) and [RACI](RACI.md) prepared; process takeover credited to Toprak | Each member verifies own identity/real contribution |
 | Repo | [https://github.com/Sprint-1-Software-engineering/Sprint-1](https://github.com/Sprint-1-Software-engineering/Sprint-1) | Toprak confirms live access |
 | Final release/tag | Pending; v0.3.0-sprint3 is historical only | Protected reviewed main, unused new final tag and immutable SHA |
-| Fully functional Docker product | Pending; no final Docker config in reference baseline | Berke's actual clean-start command, config/image, health and app URL |
-| Data handling/recovery | Pending actual container persistence/restore | Berke's real records; product acceptance repeat |
-| Integration and automated E2E reports | Baseline HTTP suites exist; final container automation pending | Berat's same-source JUnit/results/trace/CI |
-| Unit coverage | Historical reference 53.26%; final result pending | Keep >=50% unit-only production scope; do not replace with HTTP/E2E coverage |
-| SonarQube and technical debt | Pending actual analysis/config/export | Mehmet's exact-source scan/edition/gate/metrics/debt and known findings |
-| Architecture diagrams/docs | Historical proposal exists; final code/deployment reconciliation pending | Mehmet's current C4/UML/DB/deployment sources and readable renders |
-| Requirements/backlog/acceptance | [Mapping](Acceptance-and-Traceability.md), [runbook](Acceptance-Checklist.md) and current backlog prepared; final execution pending | Toprak's observed cases and actual evidence |
-| Individual work/reviews | [Contribution Index](Contribution-Index.md) has verified historical examples; only Toprak final preparation verified so far | Actual authors supply real final commits/PR/review/test links |
+| Fully functional Docker product | Implemented; #120/#127 merged, Docker CI and two-port evidence available | Berke's actual clean-start command, config/image, health and app URL |
+| Data handling/recovery | Docker CI and Berke persistence/recovery evidence passed at their recorded SHAs | Berke's real records; product acceptance repeat |
+| Integration and automated E2E reports | #124 merged; same-baseline Docker E2E passed; corrected local-source tests in Acceptance-Results.md | Berat's same-source JUnit/results/trace/CI |
+| Unit coverage | Current corrected source 74.97%, 159 unit tests; keep final-source CI evidence | Keep >=50% unit-only production scope; do not replace with HTTP/E2E coverage |
+| SonarQube and technical debt | Real baseline analysis/export exists in #122; new final-source analysis still pending | Mehmet's exact-source scan/edition/gate/metrics/debt and known findings |
+| Architecture diagrams/docs | #122 current architecture and Docker description merged; diagrams/renders available | Mehmet's current C4/UML/DB/deployment sources and readable renders |
+| Requirements/backlog/acceptance | [Mapping](Acceptance-and-Traceability.md), [runbook](Acceptance-Checklist.md), [executed checks](Acceptance-Results.md) and historical mapping available; limits explicit | Toprak's observed cases and actual evidence |
+| Individual work/reviews | [Contribution Index](Contribution-Index.md) has verified historical examples; final team records linked in the updated Contribution Index | Verified merged final PRs and personal records linked in Contribution-Index.md |
 | Live demo/architectural defense | [Runbook](Demo-and-Defense.md) prepared; rehearsal/date/length and live defense pending | Actual rehearsal record; each member understands own contribution |
 | Deployment link | No public deployment verified | Real deployed URL if applicable; local Docker URL must be labeled local |
 | Final ZIP/manifest/Teams text | Not built for final project yet | Exact-tag source + real reports, checksum/integrity; no DB/real files/secrets |
 
-## Evaluator access snapshot — checked 16 December
+## Evaluator access snapshot — checked 26 December
 
 | Account | Actual GitHub state |
 | --- | --- |
