@@ -1,7 +1,8 @@
 # Final contribution and evidence index
 
 Prepared by **Toprak Daldal**, 16 December 2026; process takeover [#116](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/116).
-This is a verified reference snapshot, not a certification that final work is complete.
+This preserves the historical reference snapshot below. A 26 December update follows;
+it is not a certification that release or jury work is complete.
 Original authorship remains in commits/PRs and [CONTRIBUTIONS.md](../../CONTRIBUTIONS.md).
 
 ## Authored work and peer review
@@ -49,3 +50,16 @@ others. Toprak may add their reviewed links here later while preserving older ev
 A real reassignment is credited to the actual doer; the original assignee does not inherit it.
 Refresh this index after final merges and before jury/Teams submission. Every member must
 understand and explain their own contribution; this index cannot replace that demonstration.
+
+## Verified final integration update — 26 December
+
+| Actual contributor | Final work merged into develop | Current evidence |
+| --- | --- | --- |
+| Toprak / toprakdaldal | #115 acceptance/process preparation; runtime checks and correction now tracked in #128 | [Personal record](contributions/toprakdaldal.md), [actual acceptance](Acceptance-Results.md); new correction requires peer review. |
+| Mehmet / mehmetalidmrcgl-hue | #122 architecture, real baseline Sonar and five finding assessments | [Personal record](contributions/mehmetalidmrcgl-hue.md); final-source scan still pending. |
+| Berke / makucheez | #120 Docker/CI/recovery and #127 two-port follow-up | [Personal record](contributions/makucheez.md), [Docker port evidence](Docker-Port-Acceptance.md). |
+| Berat / SunsetEva | #124 browser automation, unit additions and isolated reports | [Personal record](contributions/SunsetEva.md), [test report](Test-Report.md); exact final-candidate CI still required. |
+| Kemal / kbilgisicok | #118 UI readiness and #126 inactive-control/caption corrections | [Personal record](contributions/kbilgisicok.md), [UI verification](UI-Polish-Verification.md). |
+| Arda / ardmr26 | No newly verified authored final work | The process takeover is credited to Toprak, not Arda. |
+
+Mehmet approved the last reviewed head of #127; Berke approved the last reviewed heads of #122 and #124. Original author/review histories remain authoritative. Each member must still explain their own work at the jury.
