@@ -53,3 +53,5 @@ Review PR: [#130](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull
 ## Final integration and package preparation
 
 Independently reviewed #129 and #132, reran the real JS coverage collection and converter tests, reconciled final source/report identity, and prepared the main release documentation and a manifest-based local package workflow. Actual final tag, main CI and submitted archive identity are recorded only after their respective gates; this does not claim a completed group rehearsal or Teams upload.
+
+Final main release review: [#133](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/133).
