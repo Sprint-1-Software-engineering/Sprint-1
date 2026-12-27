@@ -1,0 +1,29 @@
+{
+  "releaseReview": "https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/133",
+  "references": {
+    "acceptedApplication": "6f2349f6b93d6ed2cc48675f308a550b44aeb917",
+    "sonarAnalyzed": "9c2954ea3664040aaf40d55086ee43b35a385fb1",
+    "integratedDevelop": "0fb8f48dc28baf7223300af572306ae329d65171"
+  },
+  "gitObjects": {
+    "acceptedApplication": {
+      "src": "686d22f92140d1a2163d7399a0801ed2fe20efce",
+      "Dockerfile": "bdee4193d61f133a4d8142a17c65419a91ab984a",
+      "compose.yaml": "932cd31b95881a487654761e4945745b3b72eb45",
+      "scripts/final/sqlite_recovery.py": "5f2d95b2e127e9aa8bf559aed0dcb7d0474df5fd"
+    },
+    "sonarAnalyzed": {
+      "src": "686d22f92140d1a2163d7399a0801ed2fe20efce",
+      "Dockerfile": "bdee4193d61f133a4d8142a17c65419a91ab984a",
+      "compose.yaml": "932cd31b95881a487654761e4945745b3b72eb45",
+      "scripts/final/sqlite_recovery.py": "5f2d95b2e127e9aa8bf559aed0dcb7d0474df5fd"
+    },
+    "integratedDevelop": {
+      "src": "686d22f92140d1a2163d7399a0801ed2fe20efce",
+      "Dockerfile": "bdee4193d61f133a4d8142a17c65419a91ab984a",
+      "compose.yaml": "932cd31b95881a487654761e4945745b3b72eb45",
+      "scripts/final/sqlite_recovery.py": "5f2d95b2e127e9aa8bf559aed0dcb7d0474df5fd"
+    }
+  },
+  "scope": "Production source and container/runtime inputs are identical for these revisions. Sonar scanned src at sonarAnalyzed, not an arbitrary later merge SHA. Final Git tag and package manifest identify the submitted commit."
+}

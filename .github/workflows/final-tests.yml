@@ -1,0 +1,57 @@
+name: Final tests
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main, 'feature/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  final-tests:
+    name: Unit gate, integration and Docker browser E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test packages and Chromium
+        run: |
+          python -m pip install -r requirements-e2e.txt
+          python -m playwright install --with-deps chromium
+      # Each suite below is reported on its own; the counts are never added together.
+      - name: Unit tests with the 50 percent coverage gate
+        run: python tests/run_final_tests.py unit --output reports
+      - name: HTTP integration tests (in-process server, temporary SQLite)
+        if: ${{ !cancelled() }}
+        run: python tests/run_final_tests.py integration --output reports
+      - name: Delivery tooling checks
+        if: ${{ !cancelled() }}
+        run: python tests/run_final_tests.py tooling --output reports
+      - name: Browser E2E against the Docker app (build, start, readiness, tests, cleanup)
+        if: ${{ !cancelled() }}
+        run: bash tests/e2e/run_docker.sh reports
+      - name: Verify that all four suites passed at this one commit
+        if: ${{ !cancelled() }}
+        run: python tests/run_final_tests.py --require-complete --output reports
+      - name: Record the tested commit
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "Commit under test: $(git rev-parse HEAD)"
+            echo "Pull request head (empty on push): ${PR_HEAD_SHA}"
+            echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            cat reports/summary.txt 2>/dev/null || true
+          } | tee reports/commit.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: final-tests-${{ github.sha }}
+          path: reports/
+          if-no-files-found: error

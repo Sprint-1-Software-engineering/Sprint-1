@@ -1,0 +1,67 @@
+{
+  "sourceRevision": "80773005b661fe565f78d4ae50c408be5af70846",
+  "recordedAtUtc": "2026-12-26T11:06:37+00:00",
+  "execution": "local Python server; not Docker",
+  "unitCoveragePercent": 74.97,
+  "suites": {
+    "unit": {
+      "counts": {
+        "tests": 159,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 159
+      },
+      "result": "passed",
+      "python": "3.14.5",
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "commit": "80773005b661fe565f78d4ae50c408be5af70846",
+      "workingTreeClean": true
+    },
+    "integration": {
+      "counts": {
+        "tests": 87,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 87
+      },
+      "result": "passed",
+      "python": "3.14.5",
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "commit": "80773005b661fe565f78d4ae50c408be5af70846",
+      "workingTreeClean": true
+    },
+    "tooling": {
+      "counts": {
+        "tests": 32,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 32
+      },
+      "result": "passed",
+      "python": "3.14.5",
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "commit": "80773005b661fe565f78d4ae50c408be5af70846",
+      "workingTreeClean": true
+    },
+    "e2e": {
+      "counts": {
+        "tests": 35,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 35
+      },
+      "result": "passed",
+      "python": "3.14.5",
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "commit": "80773005b661fe565f78d4ae50c408be5af70846",
+      "workingTreeClean": true,
+      "browser": "chromium",
+      "target": "local process (python src/server.py)",
+      "playwright": "1.66.1"
+    }
+  }
+}

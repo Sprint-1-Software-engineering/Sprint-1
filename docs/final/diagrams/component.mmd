@@ -1,0 +1,18 @@
+C4Component
+  title TutorBridge - Application Components
+  Container_Boundary(app, "Python HTTP application") {
+    Component(handler, "Request handlers", "TutorBridgeHandler", "Routing, static assets and HTTP responses")
+    Component(auth, "Account and session boundary", "server.py", "Registration, login, bearer-token lookup and login throttling")
+    Component(invite, "Connection boundary", "server.py", "Email-bound invitation and relationship creation")
+    Component(schedule, "Scheduling boundary", "server.py", "Availability, booking lifecycle and overlap checks")
+    Component(assign, "Assignment boundary", "assignments.py", "Upload validation, metadata, detail access and file download")
+  }
+  ContainerDb(db, "SQLite", "Local database; assignment BLOB bytes are stored in the assignments table")
+  Rel(handler, auth, "Delegates account/API calls")
+  Rel(handler, invite, "Delegates invitation calls")
+  Rel(handler, schedule, "Delegates scheduling calls")
+  Rel(handler, assign, "Delegates assignment calls")
+  Rel(auth, db, "Reads/writes")
+  Rel(invite, db, "Reads/writes")
+  Rel(schedule, db, "Uses transactions")
+  Rel(assign, db, "Reads/writes assignment metadata and content")

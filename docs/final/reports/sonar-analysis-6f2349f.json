@@ -1,0 +1,598 @@
+{
+    "retrievedAtUtc":  "2026-12-26T12:32:54Z",
+    "serverVersion":  "9.9.8.100196",
+    "scannerVersion":  "8.5.0.16571",
+    "ceTask":  {
+                   "id":  "AaKyUfdfoVR5rws4hbXB",
+                   "type":  "REPORT",
+                   "componentKey":  "tutorbridge",
+                   "analysisId":  "AaKyUf44vXOisDOKaklq",
+                   "status":  "SUCCESS",
+                   "submittedAt":  "2026-12-26T12:27:25+0000",
+                   "startedAt":  "2026-12-26T12:27:26+0000",
+                   "executedAt":  "2026-12-26T12:27:34+0000",
+                   "executionTimeMs":  8458,
+                   "warningCount":  2,
+                   "warnings":  [
+                                    "Your code is analyzed as compatible with python 2 and 3 by default. This will prevent the detection of issues specific to python 2 or python 3. You can get a more precise analysis by setting a python version in your configuration via the parameter \"sonar.python.version\"",
+                                    "Node.js version 22 is not recommended, you might experience issues. Please use a recommended version of Node.js [16, 18]"
+                                ]
+               },
+    "projectAnalysis":  {
+                            "key":  "AaKyUf44vXOisDOKaklq",
+                            "date":  "2026-12-26T12:18:13+0000",
+                            "revision":  "6f2349f6b93d6ed2cc48675f308a550b44aeb917",
+                            "projectVersion":  "final-2026"
+                        },
+    "qualityGate":  {
+                        "status":  "ERROR",
+                        "conditions":  [
+                                           {
+                                               "status":  "OK",
+                                               "metricKey":  "new_reliability_rating",
+                                               "comparator":  "GT",
+                                               "periodIndex":  1,
+                                               "errorThreshold":  "1",
+                                               "actualValue":  "1"
+                                           },
+                                           {
+                                               "status":  "OK",
+                                               "metricKey":  "new_security_rating",
+                                               "comparator":  "GT",
+                                               "periodIndex":  1,
+                                               "errorThreshold":  "1",
+                                               "actualValue":  "1"
+                                           },
+                                           {
+                                               "status":  "OK",
+                                               "metricKey":  "new_maintainability_rating",
+                                               "comparator":  "GT",
+                                               "periodIndex":  1,
+                                               "errorThreshold":  "1",
+                                               "actualValue":  "1"
+                                           },
+                                           {
+                                               "status":  "ERROR",
+                                               "metricKey":  "new_coverage",
+                                               "comparator":  "LT",
+                                               "periodIndex":  1,
+                                               "errorThreshold":  "80",
+                                               "actualValue":  "0.0"
+                                           },
+                                           {
+                                               "status":  "OK",
+                                               "metricKey":  "new_duplicated_lines_density",
+                                               "comparator":  "GT",
+                                               "periodIndex":  1,
+                                               "errorThreshold":  "3",
+                                               "actualValue":  "0.0"
+                                           }
+                                       ],
+                        "periods":  [
+                                        {
+                                            "index":  1,
+                                            "mode":  "PREVIOUS_VERSION",
+                                            "date":  "2026-12-24T15:24:05+0000"
+                                        }
+                                    ],
+                        "ignoredConditions":  false,
+                        "period":  {
+                                       "mode":  "PREVIOUS_VERSION",
+                                       "date":  "2026-12-24T15:24:05+0000"
+                                   },
+                        "caycStatus":  "compliant"
+                    },
+    "qualityGateDefinition":  {
+                                  "id":  "AaKookarQW8MODCwJOGk",
+                                  "name":  "Sonar way",
+                                  "default":  true
+                              },
+    "measures":  {
+                     "key":  "tutorbridge",
+                     "name":  "TutorBridge",
+                     "qualifier":  "TRK",
+                     "measures":  [
+                                      {
+                                          "metric":  "duplicated_lines",
+                                          "value":  "470",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "duplicated_lines_density",
+                                          "value":  "8.1",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "code_smells",
+                                          "value":  "21",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "sqale_index",
+                                          "value":  "202",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "sqale_debt_ratio",
+                                          "value":  "0.1",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "security_rating",
+                                          "value":  "1.0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "new_lines_to_cover",
+                                          "periods":  [
+                                                          {
+                                                              "index":  1,
+                                                              "value":  "1"
+                                                          }
+                                                      ],
+                                          "period":  {
+                                                         "index":  1,
+                                                         "value":  "1"
+                                                     }
+                                      },
+                                      {
+                                          "metric":  "bugs",
+                                          "value":  "0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "ncloc",
+                                          "value":  "5198"
+                                      },
+                                      {
+                                          "metric":  "alert_status",
+                                          "value":  "ERROR"
+                                      },
+                                      {
+                                          "metric":  "reliability_rating",
+                                          "value":  "1.0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "sqale_rating",
+                                          "value":  "1.0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "coverage",
+                                          "value":  "48.9",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "vulnerabilities",
+                                          "value":  "0",
+                                          "bestValue":  true
+                                      },
+                                      {
+                                          "metric":  "uncovered_lines",
+                                          "value":  "744",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "lines_to_cover",
+                                          "value":  "1457"
+                                      },
+                                      {
+                                          "metric":  "line_coverage",
+                                          "value":  "48.9",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "duplicated_blocks",
+                                          "value":  "63",
+                                          "bestValue":  false
+                                      },
+                                      {
+                                          "metric":  "new_uncovered_lines",
+                                          "periods":  [
+                                                          {
+                                                              "index":  1,
+                                                              "value":  "1",
+                                                              "bestValue":  false
+                                                          }
+                                                      ],
+                                          "period":  {
+                                                         "index":  1,
+                                                         "value":  "1",
+                                                         "bestValue":  false
+                                                     }
+                                      },
+                                      {
+                                          "metric":  "new_coverage",
+                                          "periods":  [
+                                                          {
+                                                              "index":  1,
+                                                              "value":  "0.0",
+                                                              "bestValue":  false
+                                                          }
+                                                      ],
+                                          "period":  {
+                                                         "index":  1,
+                                                         "value":  "0.0",
+                                                         "bestValue":  false
+                                                     }
+                                      },
+                                      {
+                                          "metric":  "security_hotspots",
+                                          "value":  "0",
+                                          "bestValue":  true
+                                      }
+                                  ]
+                 },
+    "newCodeWorkspaceMeasures":  {
+                                     "key":  "tutorbridge:src/workspace.js",
+                                     "name":  "workspace.js",
+                                     "qualifier":  "FIL",
+                                     "path":  "src/workspace.js",
+                                     "language":  "js",
+                                     "measures":  [
+                                                      {
+                                                          "metric":  "new_uncovered_lines",
+                                                          "periods":  [
+                                                                          {
+                                                                              "index":  1,
+                                                                              "value":  "1",
+                                                                              "bestValue":  false
+                                                                          }
+                                                                      ],
+                                                          "period":  {
+                                                                         "index":  1,
+                                                                         "value":  "1",
+                                                                         "bestValue":  false
+                                                                     }
+                                                      },
+                                                      {
+                                                          "metric":  "new_lines_to_cover",
+                                                          "periods":  [
+                                                                          {
+                                                                              "index":  1,
+                                                                              "value":  "1"
+                                                                          }
+                                                                      ],
+                                                          "period":  {
+                                                                         "index":  1,
+                                                                         "value":  "1"
+                                                                     }
+                                                      },
+                                                      {
+                                                          "metric":  "new_coverage",
+                                                          "periods":  [
+                                                                          {
+                                                                              "index":  1,
+                                                                              "value":  "0.0",
+                                                                              "bestValue":  false
+                                                                          }
+                                                                      ],
+                                                          "period":  {
+                                                                         "index":  1,
+                                                                         "value":  "0.0",
+                                                                         "bestValue":  false
+                                                                     }
+                                                      }
+                                                  ]
+                                 },
+    "issuesTotal":  26,
+    "issues":  [
+                   {
+                       "key":  "AaKop4OqDTzE_SGEVMgG",
+                       "rule":  "python:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/server.py",
+                       "line":  408,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.",
+                       "effort":  "8min"
+                   },
+                   {
+                       "key":  "AaKop4OqDTzE_SGEVMgE",
+                       "rule":  "python:S1192",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/server.py",
+                       "line":  416,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Define a constant instead of duplicating this literal \"Sayfa bulunamadı.\" 3 times.",
+                       "effort":  "6min"
+                   },
+                   {
+                       "key":  "AaKop4NvDTzE_SGEVMf3",
+                       "rule":  "javascript:S3358",
+                       "severity":  "MAJOR",
+                       "component":  "tutorbridge:src/script.js",
+                       "line":  20,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Extract this nested ternary operation into an independent statement.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4NvDTzE_SGEVMf6",
+                       "rule":  "javascript:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/script.js",
+                       "line":  434,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.",
+                       "effort":  "11min"
+                   },
+                   {
+                       "key":  "AaKop4OqDTzE_SGEVMgF",
+                       "rule":  "python:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/server.py",
+                       "line":  311,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 23 to the 15 allowed.",
+                       "effort":  "13min"
+                   },
+                   {
+                       "key":  "AaKop4OVDTzE_SGEVMgC",
+                       "rule":  "javascript:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/workspace.js",
+                       "line":  189,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 31 to the 15 allowed.",
+                       "effort":  "21min"
+                   },
+                   {
+                       "key":  "AaKop4NvDTzE_SGEVMf4",
+                       "rule":  "javascript:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/script.js",
+                       "line":  76,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 34 to the 15 allowed.",
+                       "effort":  "24min"
+                   },
+                   {
+                       "key":  "AaKop4IVDTzE_SGEVMfw",
+                       "rule":  "Web:TableWithoutCaptionCheck",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/teacher_courses.html",
+                       "line":  null,
+                       "status":  "CLOSED",
+                       "resolution":  "FIXED",
+                       "type":  "BUG",
+                       "message":  "Add a description to this table.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4NLDTzE_SGEVMf1",
+                       "rule":  "Web:TableWithoutCaptionCheck",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/teacher_materials.html",
+                       "line":  null,
+                       "status":  "CLOSED",
+                       "resolution":  "FIXED",
+                       "type":  "BUG",
+                       "message":  "Add a description to this table.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4NUDTzE_SGEVMf2",
+                       "rule":  "Web:TableWithoutCaptionCheck",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/teacher_students.html",
+                       "line":  null,
+                       "status":  "CLOSED",
+                       "resolution":  "FIXED",
+                       "type":  "BUG",
+                       "message":  "Add a description to this table.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4MsDTzE_SGEVMfx",
+                       "rule":  "Web:TableWithoutCaptionCheck",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/courses.html",
+                       "line":  null,
+                       "status":  "CLOSED",
+                       "resolution":  "FIXED",
+                       "type":  "BUG",
+                       "message":  "Add a description to this table.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4OCDTzE_SGEVMf7",
+                       "rule":  "python:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/assignments.py",
+                       "line":  99,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 30 to the 15 allowed.",
+                       "effort":  "20min"
+                   },
+                   {
+                       "key":  "AaKop4ODDTzE_SGEVMf_",
+                       "rule":  "python:S100",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/assignments.py",
+                       "line":  231,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Rename method \"do_GET\" to match the regular expression ^[a-z_][a-z0-9_]*$.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4ODDTzE_SGEVMgA",
+                       "rule":  "python:S100",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/assignments.py",
+                       "line":  238,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Rename method \"do_POST\" to match the regular expression ^[a-z_][a-z0-9_]*$.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4OVDTzE_SGEVMgB",
+                       "rule":  "javascript:S1788",
+                       "severity":  "MAJOR",
+                       "component":  "tutorbridge:src/workspace.js",
+                       "line":  9,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Default parameters should be last.",
+                       "effort":  "20min"
+                   },
+                   {
+                       "key":  "AaKop4ODDTzE_SGEVMf8",
+                       "rule":  "python:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/assignments.py",
+                       "line":  179,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.",
+                       "effort":  "11min"
+                   },
+                   {
+                       "key":  "AaKop4ODDTzE_SGEVMf9",
+                       "rule":  "python:S6353",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/assignments.py",
+                       "line":  188,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Use concise character class syntax \u0027\\d\u0027 instead of \u0027[0-9]\u0027.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4ODDTzE_SGEVMf-",
+                       "rule":  "python:S1940",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/assignments.py",
+                       "line":  209,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Use the opposite operator (\"\u003e\") instead.",
+                       "effort":  "2min"
+                   },
+                   {
+                       "key":  "AaKop4OqDTzE_SGEVMgD",
+                       "rule":  "python:S1192",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/server.py",
+                       "line":  314,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Define a constant instead of duplicating this literal \"SELECT * FROM bookings WHERE id = ?\" 3 times.",
+                       "effort":  "6min"
+                   },
+                   {
+                       "key":  "AaKop4NvDTzE_SGEVMf5",
+                       "rule":  "javascript:S3776",
+                       "severity":  "CRITICAL",
+                       "component":  "tutorbridge:src/script.js",
+                       "line":  179,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Refactor this function to reduce its Cognitive Complexity from 37 to the 15 allowed.",
+                       "effort":  "27min"
+                   },
+                   {
+                       "key":  "AaKop4M-DTzE_SGEVMfy",
+                       "rule":  "Web:TableWithoutCaptionCheck",
+                       "severity":  "MINOR",
+                       "component":  "tutorbridge:src/student_main_page.html",
+                       "line":  null,
+                       "status":  "CLOSED",
+                       "resolution":  "FIXED",
+                       "type":  "BUG",
+                       "message":  "Add a description to this table.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4M-DTzE_SGEVMfz",
+                       "rule":  "Web:S5255",
+                       "severity":  "MAJOR",
+                       "component":  "tutorbridge:src/student_main_page.html",
+                       "line":  70,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Add an \"aria-label\" or \"aria-labbelledby\" attribute to this element.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4M-DTzE_SGEVMf0",
+                       "rule":  "Web:S5255",
+                       "severity":  "MAJOR",
+                       "component":  "tutorbridge:src/student_main_page.html",
+                       "line":  158,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Add an \"aria-label\" or \"aria-labbelledby\" attribute to this element.",
+                       "effort":  "5min"
+                   },
+                   {
+                       "key":  "AaKop4O8DTzE_SGEVMgH",
+                       "rule":  "css:S4666",
+                       "severity":  "MAJOR",
+                       "component":  "tutorbridge:src/style.css",
+                       "line":  666,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Unexpected duplicate selector \".brand\", first used at line 68",
+                       "effort":  "1min"
+                   },
+                   {
+                       "key":  "AaKop4O8DTzE_SGEVMgI",
+                       "rule":  "css:S4666",
+                       "severity":  "MAJOR",
+                       "component":  "tutorbridge:src/style.css",
+                       "line":  674,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Unexpected duplicate selector \".brand-mark\", first used at line 83",
+                       "effort":  "1min"
+                   },
+                   {
+                       "key":  "AaKop4O8DTzE_SGEVMgJ",
+                       "rule":  "css:S4666",
+                       "severity":  "MAJOR",
+                       "component":  "tutorbridge:src/style.css",
+                       "line":  1105,
+                       "status":  "OPEN",
+                       "resolution":  null,
+                       "type":  "CODE_SMELL",
+                       "message":  "Unexpected duplicate selector \".welcome\", first used at line 226",
+                       "effort":  "1min"
+                   }
+               ],
+    "hotspotsTotal":  0,
+    "hotspots":  [
+
+                 ]
+}

@@ -1,11 +1,7 @@
 
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
-const API_BASE_URL = window.location.protocol === "http:"
-  && window.location.hostname === "127.0.0.1"
-  && window.location.port === "8000"
-  ? ""
-  : "http://127.0.0.1:8000";
+const API_BASE_URL = "/api/v1";
 const DARK_MODE_STORAGE_KEY = "tutorbridge_dark_mode";
 const ANNOUNCEMENTS_REVIEWED_STORAGE_KEY = "tutorbridge_announcements_reviewed";
 const isDashboardPage = document.body.classList.contains("body");
@@ -66,9 +62,9 @@ function setError(input, messageElement, message) {
   if (inputWrap) inputWrap.classList.toggle("invalid", isInvalid);
 }
 
-function focusFirstInvalid(form) {
+function focusFirstInvalid(form, fallback) {
   const invalidInput = form.querySelector('input[aria-invalid="true"]');
-  if (invalidInput) invalidInput.focus();
+  (invalidInput || fallback)?.focus();
 }
 
 if (loginForm) {
@@ -109,7 +105,7 @@ if (loginForm) {
     loginRoleError.textContent = selectedRole ? "" : "Giriş türünü seçin.";
     if (!selectedRole) isValid = false;
     if (!isValid) {
-      focusFirstInvalid(loginForm);
+      focusFirstInvalid(loginForm, loginForm.querySelector('input[name="loginRole"]'));
       return;
     }
 
@@ -118,7 +114,7 @@ if (loginForm) {
       submitButton.querySelector("span").textContent = "Giriş yapılıyor...";
       submitButton.disabled = true;
 
-      fetch(`${API_BASE_URL}/api/v1/auth/login`, {
+      fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password })
@@ -128,8 +124,7 @@ if (loginForm) {
           if (!response.ok) throw new Error(data.message || "Giriş yapılamadı.");
 
           const accessToken = data.accessToken;
-          localStorage.setItem("tutorbridge_access_token", accessToken);
-          const profileResponse = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
+          const profileResponse = await fetch(`${API_BASE_URL}/users/me`, {
             headers: { Authorization: `Bearer ${accessToken}` }
           });
           const profile = await profileResponse.json();
@@ -137,12 +132,12 @@ if (loginForm) {
             throw new Error(profile.message || "Kullanıcı bilgisi alınamadı.");
           }
           if (profile.role !== selectedRole.value) {
-            localStorage.removeItem("tutorbridge_access_token");
             throw new Error(selectedRole.value === "teacher"
               ? "Bu hesap öğretmen hesabı değil."
               : "Bu hesap öğrenci hesabı değil.");
           }
 
+          localStorage.setItem("tutorbridge_access_token", accessToken);
           submitButton.querySelector("span").textContent = "Yönlendiriliyorsunuz...";
           window.location.href = "workspace.html";
         })
@@ -255,7 +250,7 @@ if (registerForm) {
       const firstName = document.getElementById("firstName").value.trim();
       const lastName = document.getElementById("lastName").value.trim();
 
-      fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+      fetch(`${API_BASE_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -433,7 +428,7 @@ if (userNameTargets.length > 0) {
 
   const accessToken = localStorage.getItem("tutorbridge_access_token");
   if (accessToken) {
-    fetch(`${API_BASE_URL}/api/v1/users/me`, {
+    fetch(`${API_BASE_URL}/users/me`, {
       headers: { Authorization: `Bearer ${accessToken}` }
     })
       .then(async (response) => {

@@ -1,4 +1,46 @@
-# TutorBridge Product Backlog - Sprint 2 Refinement
+# TutorBridge Product Backlog
+
+## Current final-preparation view — 16 December 2026
+
+Owner: Toprak Daldal. Tracking: [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114).
+Baseline: reviewed [v0.3.0-sprint3](https://github.com/Sprint-1-Software-engineering/Sprint-1/tree/v0.3.0-sprint3).
+All 15 stories have baseline implementation and named test evidence. **Final product
+acceptance remains pending** the merged Docker/UI candidate and real final reports.
+Original priorities and proposed estimates are retained. Use the
+[current FR/code/test map](final/Acceptance-and-Traceability.md) and
+[product runbook](final/Acceptance-Checklist.md) for current closure evidence.
+
+| Existing story | Priority | Actual baseline implementer / UI | Original evidence | Final acceptance |
+| --- | --- | --- | --- | --- |
+| [US-01 #15](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/15): Register an account | High | Mehmet; QA: Berat | [#58](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/58), [#79](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/79), [#91](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/91), [#101](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/101) | Pending: FR-01, existing AC-01.* |
+| [US-02 #16](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/16): Sign in | High | Mehmet; UI: Kemal | [#93](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/93), [#94](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/94), [#112](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/112) | Pending: FR-02, existing AC-02.* |
+| [US-03 #17](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/17): Invite an existing student | High | Toprak | [#95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95), [#101](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/101) | Pending: FR-03, existing AC-03.* |
+| [US-04 #18](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/18): Accept a teacher invitation | High | Toprak; independent QA: Berat | [#95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95), [#101](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/101), [#105](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/105) | Pending: FR-04, existing AC-04.* |
+| [US-05 #19](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/19): View my connections | High | Toprak; originally assigned to Arda | [#95](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/95), [#105](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/105) | Pending: FR-05, existing AC-05.* |
+| [US-06 #20](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/20): Publish availability | High | Berke | [#98](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/98) | Pending: FR-06, existing AC-06.* |
+| [US-07 #21](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/21): View teacher availability | High | Mehmet; originally assigned to Arda | [#106](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/106), [#112](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/112) | Pending: FR-07, existing AC-07.* |
+| [US-08 #22](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/22): Remove an unused slot | Medium | Berke | [#98](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/98) | Pending: FR-08, existing AC-08.* |
+| [US-09 #23](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/23): Request a lesson | High | Mehmet; UI: Kemal | [#104](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/104) | Pending: FR-09, existing AC-09.* |
+| [US-10 #24](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/24): Approve or reject a lesson | High | Mehmet; UI: Kemal | [#104](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/104), [#112](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/112) | Pending: FR-10, existing AC-10.* |
+| [US-11 #25](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/25): View my lesson calendar | High | Mehmet (API); Kemal (UI) | [#104](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/104), [#108](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/108), [#112](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/112) | Pending: FR-11, existing AC-11.* |
+| [US-12 #26](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/26): Cancel a permitted lesson | Medium | Berke (API); Kemal (UI) | [#110](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/110), [#108](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/108), [#112](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/112) | Pending: FR-12, existing AC-12.* |
+| [US-13 #27](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/27): Assign a homework file | High | Kemal | [#99](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/99) | Pending: FR-13, existing AC-13.* |
+| [US-14 #28](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/28): Read my assignments | High | Kemal | [#99](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/99), [#108](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/108), [#112](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/112) | Pending: FR-14, existing AC-14.* |
+| [US-15 #60](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/60): Read my current profile | High | Mehmet; UI: Kemal | [#58](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/58), [#94](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/94), [#112](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/112) | Pending: FR-15, existing AC-15.* |
+
+Pending final work: Docker/recovery (Berke), same-origin UI/error readiness (Kemal),
+automated integration/E2E (Berat), actual Sonar/debt and current architecture (Mehmet),
+product acceptance/release (Toprak), and verified process/contribution/jury records
+(Toprak following the process takeover, with actual contributors). These handoffs are not completed-task
+claims or a reassignment of historical authored work.
+
+## Historical Sprint 2 refinement — 19 November 2026
+
+The text below retains that dated snapshot. Its planned/unmerged/original-owner statements
+are history, not current implementation status. AC wording, IDs, priorities and estimates
+remain requirements/history, not automatically passed results. The current view above
+supersedes its implementation-status statements.
+
 
 Owner: Toprak Daldal. Revision: 19 November 2026, prepared for peer review under [Issue #59](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/59).
 

@@ -2,7 +2,29 @@
 
 A web platform for private tutors and their existing students. The first release covers connections, lesson scheduling and assignment sharing.
 
+## Final product — December 2026
+
+Run the application from this repository root:
+
+```sh
+docker compose up --build
+```
+
+Open `http://127.0.0.1:8000/register.html`, create teacher/student accounts and sign in.
+Use the live workspace for invitations, lessons and private assignments. See the
+[final submission overview](docs/final/Final-Submission-Overview.md) for team information,
+Docker/recovery instructions, architecture, tests, Sonar/debt and exact-source evidence.
+The GitHub final tag and packaged manifest identify the actual submitted release.
+
 ## Documents
+
+- [Final team/process and responsibility index](docs/final/Team-and-Process.md)
+- [Final live demo and defense preparation](docs/final/Demo-and-Defense.md)
+- [Final submission checklist and human release gates](docs/final/Submission-Checklist.md)
+
+- [Final acceptance and traceability](docs/final/Acceptance-and-Traceability.md)
+- [Final product acceptance checklist and executed evidence](docs/final/Acceptance-Checklist.md)
+- [Final release and submission gates](docs/final/Release-and-Submission.md)
 
 - [Project Proposal and System Vision](docs/Project-Proposal-and-System-Vision.md)
 - [System Boundary](docs/diagrams/system-boundary.svg)
@@ -14,7 +36,7 @@ A web platform for private tutors and their existing students. The first release
 - [Individual Contributions](CONTRIBUTIONS.md)
 - [MIT License](LICENSE.md)
 
-## Sprint 3 MVP integration candidate
+## Historical Sprint 3 MVP integration instructions
 
 The current integration branch includes registration and login, teacher/student connections,
 availability, lesson requests and decisions, participant cancellation, and protected

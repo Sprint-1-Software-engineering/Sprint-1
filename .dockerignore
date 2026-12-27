@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!src/
+!src/*.py
+!src/*.html
+!src/*.css
+!src/*.js
+!scripts/
+!scripts/final/
+!scripts/final/sqlite_recovery.py

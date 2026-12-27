@@ -1,0 +1,66 @@
+[
+  {
+    "check": "unrelated student detail",
+    "expected": 403,
+    "actual": 403,
+    "passed": true
+  },
+  {
+    "check": "unrelated student file",
+    "expected": 403,
+    "actual": 403,
+    "passed": true
+  },
+  {
+    "check": "anonymous detail",
+    "expected": 401,
+    "actual": 401,
+    "passed": true
+  },
+  {
+    "check": "anonymous file",
+    "expected": 401,
+    "actual": 401,
+    "passed": true
+  },
+  {
+    "check": "unrelated student list excludes private assignment",
+    "passed": true
+  },
+  {
+    "check": "GET /server.py",
+    "expected": 404,
+    "actual": 404,
+    "passed": true
+  },
+  {
+    "check": "GET /../data/tutorbridge.db",
+    "expected": 404,
+    "actual": 404,
+    "passed": true
+  },
+  {
+    "check": "GET /assignments.py",
+    "expected": 404,
+    "actual": 404,
+    "passed": true
+  },
+  {
+    "check": "HEAD /server.py",
+    "expected": 404,
+    "actual": 404,
+    "passed": true
+  },
+  {
+    "check": "HEAD /../data/tutorbridge.db",
+    "expected": 404,
+    "actual": 404,
+    "passed": true
+  },
+  {
+    "check": "HEAD /assignments.py",
+    "expected": 404,
+    "actual": 404,
+    "passed": true
+  }
+]

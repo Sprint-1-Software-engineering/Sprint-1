@@ -1,5 +1,6 @@
 :root { color-scheme: light; font: 16px system-ui, sans-serif; color: #142c2b; background: #eef5f2; }
 body { margin: 0; }
+[hidden] { display: none !important; }
 header { display: flex; justify-content: space-between; gap: 1rem; background: #142c2b; color: white; padding: 1rem 5vw; }
 header a { color: white; font-weight: 700; }
 main { max-width: 55rem; padding: 1.5rem; margin: auto; }

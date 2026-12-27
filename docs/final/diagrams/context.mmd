@@ -1,0 +1,7 @@
+C4Context
+  title TutorBridge - System Context
+  Person(teacher, "Teacher", "Invites students, publishes availability, approves lessons and shares assignments")
+  Person(student, "Student", "Accepts invitations, requests lessons and downloads assignments")
+  System(tutorbridge, "TutorBridge", "Teacher-student connection, scheduling and assignment-sharing MVP")
+  Rel(teacher, tutorbridge, "Uses")
+  Rel(student, tutorbridge, "Uses")

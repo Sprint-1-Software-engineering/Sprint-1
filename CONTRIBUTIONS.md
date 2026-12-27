@@ -2,11 +2,20 @@
 
 Names, IDs and responsibilities follow the team document. Only linked work is recorded as completed. An assigned Issue is not completed-work evidence.
 
+Final preparation is indexed in [Contribution Index](docs/final/Contribution-Index.md).
+Toprak took over final process/evidence preparation on 16 December; this is credited in
+[Toprak's own final record](docs/final/contributions/toprakdaldal.md). Historical role
+assignments and authored-work entries below are preserved.
+
 ## Mehmet Ali Demircioğlu
 Student ID: 230201010 · GitHub: [@mehmetalidmrcgl-hue](https://github.com/mehmetalidmrcgl-hue)
 Role: Architecture. Responsibilities: Backend & frontend; architecture and API design.
 Recorded work: initial repository files, team/API drafts and license; foundation and workflow reviews.
 Evidence: [initial API commit](https://github.com/Sprint-1-Software-engineering/Sprint-1/commit/64c108d59211a057da41a80237c72e89d48a19e7), [Issue #50](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/50), [review #43](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/43#pullrequestreview-5782968240), [review #49](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/49#pullrequestreview-5783564271), [review #51](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/51#pullrequestreview-5783740927). Early direct work has no issue-first record.
+
+### Final - Sonar JavaScript coverage follow-up
+
+For [#131](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/131) and [PR #132](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/132), added test-only Chromium coverage collection and LCOV conversion using Berat's existing browser tests. Tests passed at `e68ca642fc0ce0b23f9022b4374a981882669e58`; the authenticated Sonar analysis of `9c2954ea3664040aaf40d55086ee43b35a385fb1` imported LCOV and returned gate OK, with 100.0% new-code coverage. The [Sonar report](docs/final/SonarQube-and-Debt.md) records measurements and historical results. Python unit coverage remains separate.
 
 ### Sprint 2 - Architecture preparation
 

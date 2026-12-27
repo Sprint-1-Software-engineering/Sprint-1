@@ -1,0 +1,13 @@
+sequenceDiagram
+  actor Teacher
+  actor Student
+  participant API as TutorBridge HTTP API
+  participant DB as SQLite
+  Teacher->>API: POST multipart assignment
+  API->>API: Authenticate teacher and validate PDF JPEG PNG up to 10 MiB
+  API->>DB: BEGIN IMMEDIATE and verify relationship
+  API->>DB: Store metadata and content BLOB
+  API-->>Teacher: 201
+  Student->>API: GET assignment detail or /file
+  API->>DB: Check student_id ownership and fetch metadata/BLOB
+  API-->>Student: 200 metadata or original file
