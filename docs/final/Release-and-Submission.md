@@ -53,12 +53,16 @@ completed work. If reassigned, use the actual author/account.
    exists. Toprak alone submits for the group by the actual Teams cutoff; all members
    still join the live demo/defense.
 
-## Current pending artifacts
+## Verified technical evidence and remaining closure
 
-Docker, automated browser E2E, Sonar/debt, current architecture, final acceptance and jury
-records still depend on the owners above. Add real reviewed paths/links when they exist;
-this document supplies no placeholder success or invented URL. The old optional #107
-preview PR is not a final release dependency. Check remote state again before integration.
+Technical work is integrated through #120/#127 (Docker/recovery), #118/#126 (UI),
+#124/#129 (QA/report), #122/#132 (architecture/Sonar/JS coverage) and #115/#130
+(Toprak's acceptance/process and calendar correction). See the
+[final overview](Final-Submission-Overview.md) for sources, counts, limits and links.
+The release PR must still be reviewed, main CI confirmed and an unused final tag created
+before the exact-tag package is called the final submission. The group rehearsal,
+actual evaluator invitation acceptance and Teams acknowledgement are human/external
+steps, not fabricated by technical checks. Optional old #107 is not a release dependency.
 
 Current process owners and gates: [Team and Process](Team-and-Process.md),
 [Contribution Index](Contribution-Index.md) and [Submission Checklist](Submission-Checklist.md).

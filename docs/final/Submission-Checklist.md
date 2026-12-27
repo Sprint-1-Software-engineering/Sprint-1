@@ -16,13 +16,13 @@ Toprak is the single group submitter; every member still explains their own work
 | Data handling/recovery | Docker CI and Berke persistence/recovery evidence passed at their recorded SHAs | Berke's real records; product acceptance repeat |
 | Integration and automated E2E reports | #124 merged; same-baseline Docker E2E passed; corrected local-source tests in Acceptance-Results.md | Berat's same-source JUnit/results/trace/CI |
 | Unit coverage | Current corrected source 74.97%, 159 unit tests; keep final-source CI evidence | Keep >=50% unit-only production scope; do not replace with HTTP/E2E coverage |
-| SonarQube and technical debt | Real baseline analysis/export exists in #122; new final-source analysis still pending | Mehmet's exact-source scan/edition/gate/metrics/debt and known findings |
+| SonarQube and technical debt | Actual #132 analysis and JS coverage: gate OK on 9c2954e; source-tree equivalence recorded in Final-Submission-Overview.md | Mehmet's exact-source scan/edition/gate/metrics/debt and known findings |
 | Architecture diagrams/docs | #122 current architecture and Docker description merged; diagrams/renders available | Mehmet's current C4/UML/DB/deployment sources and readable renders |
 | Requirements/backlog/acceptance | [Mapping](Acceptance-and-Traceability.md), [runbook](Acceptance-Checklist.md), [executed checks](Acceptance-Results.md) and historical mapping available; limits explicit | Toprak's observed cases and actual evidence |
 | Individual work/reviews | [Contribution Index](Contribution-Index.md) has verified historical examples; final team records linked in the updated Contribution Index | Verified merged final PRs and personal records linked in Contribution-Index.md |
 | Live demo/architectural defense | [Runbook](Demo-and-Defense.md) prepared; rehearsal/date/length and live defense pending | Actual rehearsal record; each member understands own contribution |
 | Deployment link | No public deployment verified | Real deployed URL if applicable; local Docker URL must be labeled local |
-| Final ZIP/manifest/Teams text | Not built for final project yet | Exact-tag source + real reports, checksum/integrity; no DB/real files/secrets |
+| Final ZIP/manifest/Teams text | Prepared only as a clearly labelled candidate until protected main/tag gates complete | Exact-tag source + real reports, checksum/integrity; no DB/real files/secrets |
 
 ## Evaluator access snapshot — checked 26 December
 
@@ -38,11 +38,12 @@ record the real result; the team cannot accept these invitations on the evaluato
 
 ## Release and upload sequence
 
-- [ ] Teammates publish their real final work and personal contribution records.
-- [ ] Obtain independent review of each latest push; do not self-approve or disable protection.
-- [ ] Merge one integrated develop candidate and run actual Docker product cases and current
+- [x] Actual published final work and personal records linked; no completed work invented for Arda.
+- [x] Technical PRs reviewed; the separate main release still requires teammate approval below.
+- [x] Technical integration evidence recorded: actual Docker/CI and computer-assisted product cases, current
       integration/E2E/unit/Sonar checks; reports identify the actual tested/analyzed source.
-- [ ] Update architecture, backlog, final contribution index and real rehearsal results.
+- [x] Current architecture, backlog/evidence pointers and real contributions recorded.
+- [ ] Perform the actual group demo/defense rehearsal; no attendance or completion is invented.
 - [ ] Complete protected main release and confirm resulting CI; record any justified source-tree
       equivalence and rerun affected checks after fixes.
 - [ ] Create a new unused final tag without moving any earlier Sprint tag.

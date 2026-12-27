@@ -1,6 +1,6 @@
 # Final team and process
 
-Prepared 16 December 2026. Process/evidence preparation owner: **Toprak Daldal**.
+Prepared 16 December; verified final update 26 December 2026. Process/evidence preparation owner: **Toprak Daldal**.
 Tracking: [#116](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/116), coordinated with acceptance [#114](https://github.com/Sprint-1-Software-engineering/Sprint-1/issues/114)
 and [PR #115](https://github.com/Sprint-1-Software-engineering/Sprint-1/pull/115).
 The process task originally proposed for Arda was reassigned to Toprak on 16 December.
@@ -10,11 +10,11 @@ This records Toprak's work; it creates no authored-work claim for Arda.
 
 | Member | Student ID / GitHub | Final responsibility | Observed state at this snapshot |
 | --- | --- | --- | --- |
-| Toprak Daldal | 260201315 / [toprakdaldal](https://github.com/toprakdaldal) | Product acceptance, traceability, process/evidence index, jury runbook and final integration/submission | Preparation published in #115; teammate review and final product execution pending |
-| Mehmet Ali Demircioğlu | 230201010 / [mehmetalidmrcgl-hue](https://github.com/mehmetalidmrcgl-hue) | Current architecture, real SonarQube/debt report and backend coordination | Prior implementation/reviews verified; no new final analysis/architecture PR verified yet |
-| Osman Berke Özdemir | 220205017 / [makucheez](https://github.com/makucheez) | Docker/config/CI, persistent volume, restart and backup/restore evidence | Prior implementation/review verified; no final Docker PR verified yet |
-| Berat Erdem Yalçın | 220201052 / [SunsetEva](https://github.com/SunsetEva) | Automated integration/E2E reports and current unit-only coverage | Prior QA code/review verified; no final automated-browser PR verified yet |
-| Kemal Efe Bilgisiçok | 230201066 / [kbilgisicok](https://github.com/kbilgisicok) | Live UI, same-origin Docker login, role/error/selector readiness | Prior implementation/browser evidence verified; no final UI-readiness PR verified yet |
+| Toprak Daldal | 260201315 / [toprakdaldal](https://github.com/toprakdaldal) | Product acceptance, traceability, process/evidence index, jury runbook and final integration/submission | #115 and #130 merged; actual acceptance and calendar correction recorded; final integration/submission coordinated here |
+| Mehmet Ali Demircioğlu | 230201010 / [mehmetalidmrcgl-hue](https://github.com/mehmetalidmrcgl-hue) | Current architecture, real SonarQube/debt report and backend coordination | #122 and #132 architecture/Sonar evidence; real gate OK, remaining debt reported |
+| Osman Berke Özdemir | 220205017 / [makucheez](https://github.com/makucheez) | Docker/config/CI, persistent volume, restart and backup/restore evidence | #120 and #127 Docker, recovery and two-port evidence merged |
+| Berat Erdem Yalçın | 220201052 / [SunsetEva](https://github.com/SunsetEva) | Automated integration/E2E reports and current unit-only coverage | #124 automation and #129 exact-source final test report merged |
+| Kemal Efe Bilgisiçok | 230201066 / [kbilgisicok](https://github.com/kbilgisicok) | Live UI, same-origin Docker login, role/error/selector readiness | #118 and #126 UI integration/polish merged; actual browser limits recorded |
 | Arda Demir | 230201033 / [ardmr26](https://github.com/ardmr26) | Remains in the team roster; process preparation has moved to Toprak | No authored final contribution verified in this check; original assignment is not completion evidence |
 
 This is a snapshot of published records, not a claim about unseen local work. Every
@@ -40,12 +40,12 @@ GitHub Projects may help, but no unobserved board activity is claimed here.
 
 | Work | Owner | Actual tracking / closure dependency |
 | --- | --- | --- |
-| Acceptance mapping and product run | Toprak | #114 / #115; actual combined Docker/UI candidate and new reports needed |
+| Acceptance mapping and product run | Toprak | #114 / #115; #130 actual run and correction; separate Docker CI/port evidence retained |
 | Process/index/defense preparation | Toprak (takeover) | #116 / #115; real reviews, individual evidence and rehearsal update still needed |
-| Container start/persistence/recovery | Berke | Await actual final PR; publish app config/volume/URL contract for the other tasks |
-| UI readiness | Kemal | Await actual final PR; coordinate host/port/selectors with Berke/Berat |
-| Integration and automated E2E | Berat | Can build tests independently; execute final suite on merged container/UI source |
-| Sonar/debt and architecture | Mehmet | Can prepare now; final scan/deployment views must identify the merged source |
+| Container start/persistence/recovery | Berke | #120/#127 merged; Docker contract and evidence published |
+| UI readiness | Kemal | #118/#126 merged; current workspace and real checks published |
+| Integration and automated E2E | Berat | #124/#129 merged; actual container suite and exact-source artifact records |
+| Sonar/debt and architecture | Mehmet | #122/#132 real analyses and current diagrams; source equivalence recorded for the release |
 | Final review/main/tag/package | Toprak | All technical results, product cases and peer review must be real and current |
 
 No Issue or PR number is invented for unpublished teammate work. Add their actual links

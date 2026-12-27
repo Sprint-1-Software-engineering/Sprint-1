@@ -63,3 +63,7 @@ understand and explain their own contribution; this index cannot replace that de
 | Arda / ardmr26 | No newly verified authored final work | The process takeover is credited to Toprak, not Arda. |
 
 Mehmet approved the last reviewed head of #127; Berke approved the last reviewed heads of #122 and #124. Original author/review histories remain authoritative. Each member must still explain their own work at the jury.
+
+## Release-preparation review update
+
+Toprak independently reviewed #129 against the downloaded same-source CI artifact and #132 against the actual Sonar exports and a fresh local Chromium/LCOV run (35 E2E-group checks and two converter tests). Both approvals remain in GitHub. Final source equivalence, current technical state and remaining human gates are summarized in [the final overview](Final-Submission-Overview.md).
