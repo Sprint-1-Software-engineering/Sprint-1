@@ -1,9 +1,12 @@
+"use strict";
 
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
 const API_BASE_URL = "/api/v1";
 const DARK_MODE_STORAGE_KEY = "tutorbridge_dark_mode";
 const ANNOUNCEMENTS_REVIEWED_STORAGE_KEY = "tutorbridge_announcements_reviewed";
+const tr = (key, vars) => (window.TB_I18N ? window.TB_I18N.t(key, vars) : key);
+
 const isDashboardPage = document.body.classList.contains("body");
 const dashboardPath = window.location.pathname;
 const isTeacherDashboard = dashboardPath.endsWith("/teacher_main_page.html")
@@ -43,28 +46,66 @@ function setupPasswordToggle(toggleId, inputId) {
   const input = document.getElementById(inputId);
   if (!toggle || !input) return;
 
+  const syncLabel = () => {
+    const visible = input.type === "text";
+    toggle.setAttribute("aria-pressed", String(visible));
+    toggle.setAttribute("aria-label", visible ? tr("pw.hide") : tr("pw.show"));
+  };
+
   toggle.addEventListener("click", () => {
     const isVisible = input.type === "text";
     input.type = isVisible ? "password" : "text";
     toggle.classList.toggle("visible", !isVisible);
-    toggle.setAttribute("aria-label", isVisible ? "Şifreyi göster" : "Şifreyi gizle");
+    syncLabel();
   });
+
+  if (window.TB_I18N) window.TB_I18N.onChange(syncLabel);
 }
 
 setupPasswordToggle("passwordToggle", "password");
 setupPasswordToggle("registerPasswordToggle", "registerPassword");
 
-function setError(input, messageElement, message) {
+function setError(input, messageElement, message, key = "") {
   const isInvalid = Boolean(message);
   messageElement.textContent = message;
+  if (key) messageElement.dataset.errorKey = key;
+  else delete messageElement.dataset.errorKey;
   input.setAttribute("aria-invalid", String(isInvalid));
   const inputWrap = input.closest(".input-wrap");
   if (inputWrap) inputWrap.classList.toggle("invalid", isInvalid);
 }
 
+function setFormMessage(element, key, fallback = "") {
+  if (key) {
+    element.dataset.errorKey = key;
+    element.textContent = tr(key);
+  } else {
+    delete element.dataset.errorKey;
+    element.textContent = fallback;
+  }
+}
+
+if (window.TB_I18N) {
+  window.TB_I18N.onChange(() => {
+    document.querySelectorAll("[data-error-key]").forEach((el) => {
+      if (el.dataset.errorKey && el.textContent) {
+        el.textContent = tr(el.dataset.errorKey);
+      }
+    });
+  });
+}
+
 function focusFirstInvalid(form, fallback) {
   const invalidInput = form.querySelector('input[aria-invalid="true"]');
   (invalidInput || fallback)?.focus();
+}
+
+function translateLoginErrorKey(status, data) {
+  if (data && data.code === "approval_pending") return "login.err.approvalPending";
+  if (data && data.code === "approval_rejected") return "login.err.approvalRejected";
+  if (status === 429) return "login.err.throttled";
+  if (status === 401) return "login.err.invalidCreds";
+  return "";
 }
 
 if (loginForm) {
@@ -75,7 +116,7 @@ if (loginForm) {
 
   loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    formError.textContent = "";
+    setFormMessage(formError, "");
 
     const emailError = document.getElementById("emailError");
     const passwordError = document.getElementById("passwordError");
@@ -85,74 +126,80 @@ if (loginForm) {
     let isValid = true;
 
     if (!email) {
-      setError(emailInput, emailError, "E-posta adresinizi girin.");
+      setError(emailInput, emailError, tr("login.err.emailEmpty"), "login.err.emailEmpty");
       isValid = false;
     } else if (!emailInput.checkValidity()) {
-      setError(emailInput, emailError, "Geçerli bir e-posta adresi girin.");
+      setError(emailInput, emailError, tr("login.err.emailInvalid"), "login.err.emailInvalid");
       isValid = false;
     } else {
       setError(emailInput, emailError, "");
     }
 
     if (!password) {
-      setError(passwordInput, passwordError, "Şifrenizi girin.");
+      setError(passwordInput, passwordError, tr("login.err.passwordEmpty"), "login.err.passwordEmpty");
       isValid = false;
     } else {
       setError(passwordInput, passwordError, "");
     }
 
     const selectedRole = loginForm.querySelector('input[name="loginRole"]:checked');
-    loginRoleError.textContent = selectedRole ? "" : "Giriş türünü seçin.";
+    setFormMessage(loginRoleError, selectedRole ? "" : "login.err.roleEmpty");
     if (!selectedRole) isValid = false;
     if (!isValid) {
       focusFirstInvalid(loginForm, loginForm.querySelector('input[name="loginRole"]'));
       return;
     }
 
-    if (isValid) {
-      const submitButton = loginForm.querySelector(".submit-button");
-      submitButton.querySelector("span").textContent = "Giriş yapılıyor...";
-      submitButton.disabled = true;
+    const submitButton = loginForm.querySelector(".submit-button");
+    submitButton.querySelector("span").textContent = tr("login.submitting");
+    submitButton.disabled = true;
 
-      fetch(`${API_BASE_URL}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
-      })
-        .then(async (response) => {
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.message || "Giriş yapılamadı.");
+    fetch(`${API_BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const key = translateLoginErrorKey(response.status, data);
+          const err = new Error(key ? tr(key) : ((data && data.message) || tr("login.err.failed")));
+          err.key = key || "login.err.failed";
+          throw err;
+        }
 
-          const accessToken = data.accessToken;
-          const profileResponse = await fetch(`${API_BASE_URL}/users/me`, {
-            headers: { Authorization: `Bearer ${accessToken}` }
-          });
-          const profile = await profileResponse.json();
-          if (!profileResponse.ok) {
-            throw new Error(profile.message || "Kullanıcı bilgisi alınamadı.");
-          }
-          if (profile.role !== selectedRole.value) {
-            throw new Error(selectedRole.value === "teacher"
-              ? "Bu hesap öğretmen hesabı değil."
-              : "Bu hesap öğrenci hesabı değil.");
-          }
-
-          localStorage.setItem("tutorbridge_access_token", accessToken);
-          submitButton.querySelector("span").textContent = "Yönlendiriliyorsunuz...";
-          window.location.href = "workspace.html";
-        })
-        .catch((error) => {
-          submitButton.disabled = false;
-          submitButton.querySelector("span").textContent = "Giriş yap";
-          formError.textContent = error.message;
-          formError.focus();
+        const accessToken = data.accessToken;
+        const profileResponse = await fetch(`${API_BASE_URL}/users/me`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
         });
-    }
+        const profile = await profileResponse.json().catch(() => ({}));
+        if (!profileResponse.ok) {
+          const err = new Error(profile.message || tr("login.err.profile"));
+          err.key = "login.err.profile";
+          throw err;
+        }
+        if (profile.role !== selectedRole.value) {
+          const key = selectedRole.value === "teacher" ? "login.err.notTeacher" : "login.err.notStudent";
+          const err = new Error(tr(key));
+          err.key = key;
+          throw err;
+        }
+
+        localStorage.setItem("tutorbridge_access_token", accessToken);
+        submitButton.querySelector("span").textContent = tr("login.redirecting");
+        window.location.href = "workspace.html";
+      })
+      .catch((error) => {
+        submitButton.disabled = false;
+        submitButton.querySelector("span").textContent = tr("login.submit");
+        setFormMessage(formError, error.key || "", error.message);
+        formError.focus();
+      });
   });
 
   [emailInput, passwordInput].forEach((input) => {
     input.addEventListener("input", () => {
-      formError.textContent = "";
+      setFormMessage(formError, "");
       const messageElement = input === emailInput
         ? document.getElementById("emailError")
         : document.getElementById("passwordError");
@@ -162,7 +209,7 @@ if (loginForm) {
 
   loginForm.querySelectorAll('input[name="loginRole"]').forEach((input) => {
     input.addEventListener("change", () => {
-      loginRoleError.textContent = "";
+      setFormMessage(loginRoleError, "");
     });
   });
 }
@@ -172,9 +219,22 @@ if (registerForm) {
   const emailError = document.getElementById("registerEmailError");
   const roleInputs = registerForm.querySelectorAll('input[name="role"]');
   const roleError = document.getElementById("roleError");
+  const teacherNotice = document.getElementById("teacherApprovalNotice");
+  const submitLabel = document.getElementById("registerSubmitText");
   const terms = document.getElementById("terms");
   const termsError = document.getElementById("termsError");
   const formError = document.getElementById("registerFormError");
+
+  const syncRoleUi = () => {
+    const selected = registerForm.querySelector('input[name="role"]:checked');
+    const isTeacher = Boolean(selected && selected.value === "teacher");
+    if (teacherNotice) teacherNotice.hidden = !isTeacher;
+    if (submitLabel && !registerForm.querySelector(".submit-button").disabled) {
+      submitLabel.textContent = isTeacher ? tr("register.submitTeacher") : tr("register.submit");
+    }
+  };
+
+  if (window.TB_I18N) window.TB_I18N.onChange(syncRoleUi);
 
   registerForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -182,19 +242,19 @@ if (registerForm) {
 
     let isValid = true;
     const requiredTextFields = [
-      ["firstName", "firstNameError", "Adınızı girin."],
-      ["lastName", "lastNameError", "Soyadınızı girin."],
-      ["registerEmail", "registerEmailError", "E-posta adresinizi girin."]
+      ["firstName", "firstNameError", "register.err.firstName"],
+      ["lastName", "lastNameError", "register.err.lastName"],
+      ["registerEmail", "registerEmailError", "login.err.emailEmpty"]
     ];
 
-    requiredTextFields.forEach(([inputId, errorId, emptyMessage]) => {
+    requiredTextFields.forEach(([inputId, errorId, emptyKey]) => {
       const input = document.getElementById(inputId);
       const error = document.getElementById(errorId);
       if (!input.value.trim()) {
-        setError(input, error, emptyMessage);
+        setError(input, error, tr(emptyKey), emptyKey);
         isValid = false;
       } else if (input.type === "email" && !input.checkValidity()) {
-        setError(input, error, "Geçerli bir e-posta adresi girin.");
+        setError(input, error, tr("login.err.emailInvalid"), "login.err.emailInvalid");
         isValid = false;
       } else {
         setError(input, error, "");
@@ -202,7 +262,7 @@ if (registerForm) {
     });
 
     const role = registerForm.querySelector('input[name="role"]:checked');
-    roleError.textContent = role ? "" : "Hesap türünüzü seçin.";
+    setFormMessage(roleError, role ? "" : "register.err.role");
     roleInputs.forEach((input) => input.setAttribute("aria-invalid", String(!role)));
     if (!role) isValid = false;
 
@@ -212,29 +272,29 @@ if (registerForm) {
     const confirmError = document.getElementById("confirmPasswordError");
 
     if (!password.value) {
-      setError(password, passwordError, "Şifrenizi girin.");
+      setError(password, passwordError, tr("login.err.passwordEmpty"), "login.err.passwordEmpty");
       isValid = false;
     } else if (password.value.length < 12) {
-      setError(password, passwordError, "Şifre en az 12 karakter olmalıdır.");
+      setError(password, passwordError, tr("register.err.passwordMin"), "register.err.passwordMin");
       isValid = false;
     } else if (password.value.length > 128) {
-      setError(password, passwordError, "Şifre en fazla 128 karakter olmalıdır.");
+      setError(password, passwordError, tr("register.err.passwordMax"), "register.err.passwordMax");
       isValid = false;
     } else {
       setError(password, passwordError, "");
     }
 
     if (!confirmPassword.value) {
-      setError(confirmPassword, confirmError, "Şifrenizi tekrar girin.");
+      setError(confirmPassword, confirmError, tr("register.err.confirmEmpty"), "register.err.confirmEmpty");
       isValid = false;
     } else if (confirmPassword.value !== password.value) {
-      setError(confirmPassword, confirmError, "Şifreler eşleşmiyor.");
+      setError(confirmPassword, confirmError, tr("register.err.confirmMismatch"), "register.err.confirmMismatch");
       isValid = false;
     } else {
       setError(confirmPassword, confirmError, "");
     }
 
-    setError(terms, termsError, terms.checked ? "" : "Devam etmek için koşulları kabul edin.");
+    setError(terms, termsError, terms.checked ? "" : tr("register.err.terms"), terms.checked ? "" : "register.err.terms");
     if (!terms.checked) isValid = false;
 
     if (!isValid) {
@@ -242,46 +302,64 @@ if (registerForm) {
       return;
     }
 
-    if (isValid) {
-      const submitButton = registerForm.querySelector(".submit-button");
-      submitButton.querySelector("span").textContent = "Hesap oluşturuluyor...";
-      submitButton.disabled = true;
+    const submitButton = registerForm.querySelector(".submit-button");
+    const isTeacher = role.value === "teacher";
+    submitButton.querySelector("span").textContent = isTeacher
+      ? tr("register.submittingTeacher")
+      : tr("register.submitting");
+    submitButton.disabled = true;
 
-      const firstName = document.getElementById("firstName").value.trim();
-      const lastName = document.getElementById("lastName").value.trim();
+    const firstName = document.getElementById("firstName").value.trim();
+    const lastName = document.getElementById("lastName").value.trim();
+    const fullName = `${firstName} ${lastName}`;
+    const email = registerEmail.value.trim();
 
-      fetch(`${API_BASE_URL}/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: `${firstName} ${lastName}`,
-          email: document.getElementById("registerEmail").value.trim(),
-          password: password.value,
-          role: registerForm.querySelector('input[name="role"]:checked').value
-        })
+    const endpoint = isTeacher ? `${API_BASE_URL}/auth/teacher-applications` : `${API_BASE_URL}/auth/register`;
+    const payload = isTeacher
+      ? { name: fullName, email, password: password.value }
+      : { name: fullName, email, password: password.value, role: "student" };
+
+    fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(
+            data.code === "conflict" ? tr("register.err.conflict") : (data.message || tr("register.err.failed"))
+          );
+          error.code = data.code;
+          throw error;
+        }
+        if (isTeacher) {
+          const heading = document.getElementById("registerHeading");
+          const footer = document.getElementById("registerSignupFooter");
+          const approvalView = document.getElementById("approvalPendingView");
+          if (heading) heading.hidden = true;
+          if (footer) footer.hidden = true;
+          registerForm.hidden = true;
+          document.getElementById("approvalApplicantName").textContent = data.name || fullName;
+          document.getElementById("approvalApplicantEmail").textContent = data.email || email;
+          approvalView.hidden = false;
+          document.getElementById("approvalHeading")?.focus();
+          return;
+        }
+        submitButton.querySelector("span").textContent = tr("register.created");
+        setTimeout(() => { window.location.href = "login.html"; }, 700);
       })
-        .then(async (response) => {
-          const data = await response.json();
-          if (!response.ok) {
-            const error = new Error(data.message || "Kayıt oluşturulamadı.");
-            error.code = data.code;
-            throw error;
-          }
-          submitButton.querySelector("span").textContent = "Hesap oluşturuldu";
-          setTimeout(() => window.location.href = "login.html", 700);
-        })
-        .catch((error) => {
-          submitButton.disabled = false;
-          submitButton.querySelector("span").textContent = "Hesap oluştur";
-          if (error.code === "conflict") {
-            setError(registerEmail, emailError, error.message);
-            registerEmail.focus();
-          } else {
-            formError.textContent = error.message;
-            formError.focus();
-          }
-        });
-    }
+      .catch((error) => {
+        submitButton.disabled = false;
+        syncRoleUi();
+        if (error.code === "conflict") {
+          setError(registerEmail, emailError, error.message);
+          registerEmail.focus();
+        } else {
+          formError.textContent = error.message;
+          formError.focus();
+        }
+      });
   });
 
   registerForm.querySelectorAll("input").forEach((input) => {
@@ -297,6 +375,7 @@ if (registerForm) {
     input.addEventListener("change", () => {
       roleError.textContent = "";
       roleInputs.forEach((roleInput) => roleInput.setAttribute("aria-invalid", "false"));
+      syncRoleUi();
     });
   });
 
@@ -314,7 +393,7 @@ if (menuToggle && obsSidebar && sidebarBackdrop) {
     obsSidebar.classList.toggle("open", isOpen);
     sidebarBackdrop.classList.toggle("visible", isOpen);
     menuToggle.setAttribute("aria-expanded", String(isOpen));
-    menuToggle.setAttribute("aria-label", isOpen ? "Menüyü kapat" : "Menüyü aç");
+    menuToggle.setAttribute("aria-label", isOpen ? tr("nav.menuClose") : tr("nav.menuOpen"));
   };
 
   menuToggle.addEventListener("click", () => {
@@ -324,6 +403,12 @@ if (menuToggle && obsSidebar && sidebarBackdrop) {
   obsSidebar.querySelectorAll(".nav-link").forEach((link) => {
     link.addEventListener("click", () => setSidebarOpen(false));
   });
+  if (window.TB_I18N) {
+    window.TB_I18N.onChange(() => {
+      const isOpen = obsSidebar.classList.contains("open");
+      menuToggle.setAttribute("aria-label", isOpen ? tr("nav.menuClose") : tr("nav.menuOpen"));
+    });
+  }
 }
 
 const logoutButton = document.getElementById("logoutButton");
@@ -438,7 +523,7 @@ if (userNameTargets.length > 0) {
           window.location.href = "login.html";
           return;
         }
-        if (!response.ok) throw new Error(data.message || "Kullanıcı bilgisi alınamadı.");
+        if (!response.ok) throw new Error(data.message || tr("login.err.profile"));
         if (expectedDashboardRole && data.role !== expectedDashboardRole) {
           localStorage.removeItem("tutorbridge_access_token");
           window.location.replace("login.html");
@@ -448,7 +533,7 @@ if (userNameTargets.length > 0) {
         const profileEmail = document.querySelector("[data-profile-email]");
         if (profileEmail) profileEmail.textContent = data.email;
         const profileRole = document.querySelector("[data-profile-role]");
-        if (profileRole) profileRole.textContent = data.role === "teacher" ? "Öğretmen" : "Öğrenci";
+        if (profileRole) profileRole.textContent = data.role === "teacher" ? tr("role.teacher") : tr("role.student");
       })
       .catch((error) => {
         const nameError = document.getElementById("userNameError");

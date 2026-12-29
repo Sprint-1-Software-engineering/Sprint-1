@@ -2117,3 +2117,161 @@ body {
   border-top: 1px solid #2b394b;
   padding-top: 12px;
 }
+
+/* Language switcher (auth & dashboard) */
+.form-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: #edf3fa;
+  border: 1px solid #d5e0ec;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.lang-switch button {
+  min-width: 34px;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #355070;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.lang-switch button[aria-pressed="true"] {
+  background: #183c68;
+  color: #ffffff;
+}
+
+.topbar .lang-switch {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.topbar .lang-switch button {
+  color: #dbe8f8;
+}
+
+.topbar .lang-switch button[aria-pressed="true"] {
+  background: #ffffff;
+  color: #183c68;
+}
+
+/* Teacher registration approval notice & confirmation screen */
+.teacher-notice {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff6e0;
+  border: 1px solid #edd296;
+  color: #6b470c;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.approval-pending {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  padding: 8px 0 4px;
+}
+
+.approval-pending[hidden] {
+  display: none;
+}
+
+.approval-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  border-radius: 16px;
+  background: #fff3d6;
+  color: #8a5607;
+  display: grid;
+  place-items: center;
+}
+
+.approval-icon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.approval-badge {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffecbd;
+  color: #794d08;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.approval-pending h2 {
+  margin: 0;
+  font-family: "Manrope", sans-serif;
+  font-size: 22px;
+  color: #142742;
+}
+
+.approval-desc {
+  margin: 0;
+  color: #4f637a;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.approval-summary {
+  margin: 4px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #f4f8fc;
+  border: 1px solid #dde6f0;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+
+.approval-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.approval-summary dt {
+  color: #5e7088;
+  font-weight: 500;
+}
+
+.approval-summary dd {
+  margin: 0;
+  color: #142742;
+  font-weight: 600;
+  word-break: break-word;
+  text-align: right;
+}
+
+.approval-back {
+  text-decoration: none;
+}
+

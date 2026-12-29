@@ -146,6 +146,29 @@ def initialize_database():
             CREATE INDEX IF NOT EXISTS idx_bookings_student_start
                 ON bookings(student_id, start_time, id);
 
+            CREATE TABLE IF NOT EXISTS teacher_subjects (
+                teacher_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                PRIMARY KEY (teacher_id, name)
+            );
+            CREATE TABLE IF NOT EXISTS booking_details (
+                booking_id TEXT PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE,
+                subject TEXT,
+                student_note TEXT,
+                rejection_reason TEXT,
+                cancelled_by TEXT,
+                cancelled_at TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS teacher_applications (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS invitations (
                 id TEXT PRIMARY KEY,
                 teacher_id TEXT NOT NULL REFERENCES users(id),
@@ -162,6 +185,11 @@ def initialize_database():
             """
         )
         database.executescript(SCHEMA)
+        detail_cols = {row["name"] for row in database.execute("PRAGMA table_info(booking_details)")}
+        if "cancelled_by" not in detail_cols:
+            database.execute("ALTER TABLE booking_details ADD COLUMN cancelled_by TEXT")
+        if "cancelled_at" not in detail_cols:
+            database.execute("ALTER TABLE booking_details ADD COLUMN cancelled_at TEXT")
 
 
 def hash_password(password):
@@ -296,8 +324,21 @@ def has_active_bookings(database, slot_id):
     ).fetchone() is not None
 
 
+def subjects_for(database, teacher_id):
+    rows = database.execute(
+        "SELECT name FROM teacher_subjects WHERE teacher_id = ? ORDER BY rowid", (teacher_id,)
+    )
+    return [row["name"] for row in rows]
+
+
+BOOKING_SELECT = """
+    SELECT b.*, d.subject, d.student_note, d.rejection_reason, d.cancelled_by, d.cancelled_at
+    FROM bookings b LEFT JOIN booking_details d ON d.booking_id = b.id
+"""
+
+
 def booking_payload(booking):
-    return {
+    payload = {
         "id": booking["id"],
         "teacherId": booking["teacher_id"],
         "studentId": booking["student_id"],
@@ -306,9 +347,19 @@ def booking_payload(booking):
         "endTime": booking["end_time"],
         "status": booking["status"],
     }
+    for field, key in (
+        ("subject", "subject"),
+        ("student_note", "studentNote"),
+        ("rejection_reason", "rejectionReason"),
+        ("cancelled_by", "cancelledBy"),
+        ("cancelled_at", "cancelledAt"),
+    ):
+        if booking[field]:
+            payload[key] = booking[field]
+    return payload
 
 
-def transition_booking_status(database, booking_id, actor, target_status):
+def transition_booking_status(database, booking_id, actor, target_status, reason=""):
     database.execute("BEGIN IMMEDIATE")
     booking = database.execute(
         "SELECT * FROM bookings WHERE id = ?", (booking_id,)
@@ -358,7 +409,21 @@ def transition_booking_status(database, booking_id, actor, target_status):
             return 409, {"code": "conflict", "message": "This approval overlaps another lesson."}
 
     database.execute("UPDATE bookings SET status = ? WHERE id = ?", (target_status, booking_id))
-    updated = database.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    if target_status == "rejected" and reason:
+        database.execute(
+            """INSERT INTO booking_details (booking_id, rejection_reason) VALUES (?, ?)
+               ON CONFLICT(booking_id) DO UPDATE SET rejection_reason = excluded.rejection_reason""",
+            (booking_id, reason),
+        )
+    elif target_status == "cancelled":
+        database.execute(
+            """INSERT INTO booking_details (booking_id, cancelled_by, cancelled_at) VALUES (?, ?, ?)
+               ON CONFLICT(booking_id) DO UPDATE SET
+                   cancelled_by = excluded.cancelled_by,
+                   cancelled_at = excluded.cancelled_at""",
+            (booking_id, actor["role"], utc_storage(utc_now())),
+        )
+    updated = database.execute(BOOKING_SELECT + " WHERE b.id = ?", (booking_id,)).fetchone()
     return 200, booking_payload(updated)
 
 
@@ -368,6 +433,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         "/login.html",
         "/register.html",
         "/style.css",
+        "/i18n.js",
         "/script.js",
         "/workspace.html",
         "/workspace.js",
@@ -392,6 +458,9 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             return
         if parsed_url.path == "/api/v1/bookings":
             self.list_bookings()
+            return
+        if parsed_url.path == "/api/v1/subjects":
+            self.list_subjects(parsed_url.query)
             return
         if parsed_url.path == "/api/v1/availability":
             self.list_availability(parsed_url.query)
@@ -645,6 +714,8 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/v1/auth/register":
             self.register_user()
+        elif path == "/api/v1/auth/teacher-applications":
+            self.submit_teacher_application()
         elif path == "/api/v1/auth/login":
             self.login_user()
         elif path == "/api/v1/invitations":
@@ -655,6 +726,8 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             self.create_availability()
         elif path == "/api/v1/bookings":
             self.create_booking()
+        elif path == "/api/v1/subjects":
+            self.save_subjects()
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint bulunamadı."})
 
@@ -679,13 +752,63 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         else:
             self.send_json(404, {"code": "not_found", "message": "Endpoint not found."})
 
+    def list_subjects(self, query):
+        actor = self.authenticated_user()
+        if actor is None:
+            return
+        teacher_id = parse_qs(query).get("teacherId", [actor["id"]])[0]
+        with closing(connect_database()) as database:
+            allowed = actor["role"] == "teacher" and teacher_id == actor["id"]
+            if actor["role"] == "student":
+                allowed = database.execute(
+                    "SELECT 1 FROM relationships WHERE teacher_id = ? AND student_id = ?",
+                    (teacher_id, actor["id"]),
+                ).fetchone()
+            if not allowed:
+                self.send_json(403, {"code": "forbidden", "message": "Bu ders listesine erişiminiz yok."})
+                return
+            self.send_json(200, {"subjects": subjects_for(database, teacher_id)})
+
+    def save_subjects(self):
+        teacher = self.authenticated_user("teacher")
+        if teacher is None:
+            return
+        data = self.read_json()
+        names = data.get("subjects") if isinstance(data, dict) else None
+        if (not isinstance(names, list) or len(names) > 30
+                or any(not isinstance(name, str) or not 1 <= len(name.strip()) <= 80 for name in names)):
+            self.send_json(400, {"code": "invalid_input", "message": "En fazla 30 ders, her biri 1–80 karakter olmalı."})
+            return
+        names = [name.strip() for name in names]
+        if len({name.casefold() for name in names}) != len(names):
+            self.send_json(400, {"code": "invalid_input", "message": "Aynı ders iki kez eklenemez."})
+            return
+        with closing(connect_database()) as database, database:
+            database.execute("BEGIN IMMEDIATE")
+            current = subjects_for(database, teacher["id"])
+            if current != names and current != data.get("previous"):
+                self.send_json(409, {"code": "conflict", "message": "Ders listesi değişti. Yeniden açın."})
+                return
+            database.execute("DELETE FROM teacher_subjects WHERE teacher_id = ?", (teacher["id"],))
+            database.executemany(
+                "INSERT INTO teacher_subjects (teacher_id, name) VALUES (?, ?)",
+                [(teacher["id"], name) for name in names],
+            )
+        self.send_json(200, {"subjects": names})
+
     def create_booking(self):
         student = self.booking_user("student")
         if student is None:
             return
         data = self.read_json()
-        if not isinstance(data, dict) or data.keys() != {"availabilityId"}:
-            self.send_json(400, {"code": "invalid_input", "message": "Supply only availabilityId."})
+        if (not isinstance(data, dict) or "availabilityId" not in data
+                or data.keys() - {"availabilityId", "subject", "studentNote"}):
+            self.send_json(400, {"code": "invalid_input", "message": "Invalid booking fields."})
+            return
+        subject = data.get("subject", "")
+        note = data.get("studentNote", "")
+        if not isinstance(subject, str) or not isinstance(note, str) or len(note) > 300:
+            self.send_json(400, {"code": "invalid_input", "message": "Ders veya öğrenci notu geçersiz."})
             return
         raw_slot_id = data["availabilityId"]
         if not isinstance(raw_slot_id, str):
@@ -747,6 +870,8 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                 (slot["teacher_id"], slot["end_time"], slot["start_time"]),
             ).fetchone():
                 status, payload = 409, {"code": "conflict", "message": "This slot overlaps an approved lesson."}
+            elif subject not in (subjects_for(database, slot["teacher_id"]) or [""]):
+                status, payload = 409, {"code": "conflict", "message": "Öğretmenin listesinden bir ders seçin."}
             else:
                 booking_id = str(uuid.uuid4())
                 database.execute(
@@ -764,9 +889,14 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
                         slot["end_time"],
                     ),
                 )
+                if subject or note.strip():
+                    database.execute(
+                        "INSERT INTO booking_details (booking_id, subject, student_note) VALUES (?, ?, ?)",
+                        (booking_id, subject, note.strip()),
+                    )
                 status = 201
                 payload = booking_payload(database.execute(
-                    "SELECT * FROM bookings WHERE id = ?", (booking_id,)
+                    BOOKING_SELECT + " WHERE b.id = ?", (booking_id,)
                 ).fetchone())
         self.send_json(status, payload)
 
@@ -815,8 +945,7 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         with closing(connect_database()) as database:
             bookings = database.execute(
                 f"""
-                SELECT id, teacher_id, student_id, availability_id, start_time, end_time, status
-                FROM bookings WHERE {' AND '.join(conditions)}
+                {BOOKING_SELECT} WHERE {' AND '.join(conditions)}
                 ORDER BY start_time, id
                 LIMIT 200
                 """,
@@ -832,15 +961,20 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         if booking_id is None:
             return
         data = self.read_json()
-        if not isinstance(data, dict) or data.keys() != {"status"}:
-            self.send_json(400, {"code": "invalid_input", "message": "Supply only status."})
+        if not isinstance(data, dict) or "status" not in data or data.keys() - {"status", "rejectionReason"}:
+            self.send_json(400, {"code": "invalid_input", "message": "Invalid booking status fields."})
             return
         target_status = data["status"]
+        reason = data.get("rejectionReason", "")
+        if (not isinstance(reason, str) or len(reason) > 300
+                or ("rejectionReason" in data and target_status != "rejected")):
+            self.send_json(400, {"code": "invalid_input", "message": "Ret açıklaması geçersiz."})
+            return
         if not isinstance(target_status, str) or target_status not in BOOKING_STATUSES:
             self.send_json(400, {"code": "invalid_input", "message": "status must be a valid booking status."})
             return
         with closing(connect_database()) as database, database:
-            status, payload = transition_booking_status(database, booking_id, actor, target_status)
+            status, payload = transition_booking_status(database, booking_id, actor, target_status, reason.strip())
         self.send_json(status, payload)
 
     def create_availability(self):
@@ -1038,6 +1172,11 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
 
         try:
             with closing(connect_database()) as database, database:
+                if type(database) is sqlite3.Connection and database.execute(
+                    "SELECT 1 FROM teacher_applications WHERE email = ?", (email,)
+                ).fetchone():
+                    self.send_json(409, {"code": "conflict", "message": "Bu e-posta zaten kayıtlı."})
+                    return
                 database.execute(
                     """
                     INSERT INTO users (id, name, email, password_hash, role, created_at)
@@ -1052,6 +1191,60 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
         self.send_json(
             201,
             {"id": user_id, "name": name, "email": email, "role": role},
+        )
+
+    def submit_teacher_application(self):
+        data = self.read_json()
+        if not isinstance(data, dict):
+            self.send_json(400, {"code": "invalid_input", "message": "Geçersiz istek."})
+            return
+
+        unknown_fields = set(data) - {"name", "email", "password"}
+        if unknown_fields:
+            self.send_json(400, {"code": "invalid_input", "message": "Desteklenmeyen istek alanı."})
+            return
+
+        name = data.get("name")
+        email = data.get("email")
+        password = data.get("password")
+
+        if not isinstance(name, str):
+            self.send_json(400, {"code": "invalid_input", "message": "Ad ve soyadı metin olarak girin."})
+            return
+        name = name.strip()
+        if not 1 <= len(name) <= 100:
+            self.send_json(400, {"code": "invalid_input", "message": "Ad ve soyadı girin."})
+            return
+        email = normalize_email(email)
+        if email is None:
+            self.send_json(400, {"code": "invalid_input", "message": "Geçerli bir e-posta girin."})
+            return
+        if not isinstance(password, str) or not 12 <= len(password) <= 128:
+            self.send_json(400, {"code": "invalid_input", "message": "Şifre 12 ile 128 karakter arasında olmalıdır."})
+            return
+
+        app_id = str(uuid.uuid4())
+        created_at = utc_now().isoformat()
+
+        try:
+            with closing(connect_database()) as database, database:
+                if database.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+                    self.send_json(409, {"code": "conflict", "message": "Bu e-posta zaten kayıtlı."})
+                    return
+                database.execute(
+                    """
+                    INSERT INTO teacher_applications (id, name, email, password_hash, status, created_at)
+                    VALUES (?, ?, ?, ?, 'pending', ?)
+                    """,
+                    (app_id, name, email, hash_password(password), created_at),
+                )
+        except sqlite3.IntegrityError:
+            self.send_json(409, {"code": "conflict", "message": "Bu e-posta için zaten bekleyen bir başvuru var."})
+            return
+
+        self.send_json(
+            202,
+            {"id": app_id, "name": name, "email": email, "role": "teacher", "status": "pending"},
         )
 
     def login_user(self):
@@ -1079,7 +1272,14 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
 
         with closing(connect_database()) as database, database:
             user = database.execute(
-                "SELECT id, name, email, password_hash, role FROM users WHERE email = ?",
+                """
+                SELECT id, name, email, password_hash, role, 'approved' AS approval_status
+                FROM users WHERE email = ?1
+                UNION ALL
+                SELECT id, name, email, password_hash, 'teacher' AS role, status AS approval_status
+                FROM teacher_applications WHERE email = ?1
+                LIMIT 1
+                """,
                 (email,),
             ).fetchone()
 
@@ -1088,6 +1288,28 @@ class TutorBridgeHandler(SimpleHTTPRequestHandler):
             if user is None or not password_valid:
                 retry_after = LOGIN_ATTEMPT_LIMITER.record_failure(email, ip_address)
                 self.send_login_error(retry_after)
+                return
+
+            approval_status = user["approval_status"] if "approval_status" in user.keys() else "approved"
+            if approval_status == "pending":
+                LOGIN_ATTEMPT_LIMITER.record_success(email, ip_address)
+                self.send_json(
+                    403,
+                    {
+                        "code": "approval_pending",
+                        "message": "Öğretmen hesabınız onay bekliyor. Yönetici onayından sonra giriş yapabilirsiniz.",
+                    },
+                )
+                return
+            if approval_status == "rejected":
+                LOGIN_ATTEMPT_LIMITER.record_success(email, ip_address)
+                self.send_json(
+                    403,
+                    {
+                        "code": "approval_rejected",
+                        "message": "Öğretmen başvurunuz onaylanmadı.",
+                    },
+                )
                 return
 
             database.execute(
